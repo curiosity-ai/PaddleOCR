@@ -26,8 +26,8 @@
     <Copyright>Copyright (c) 2026 Curiosity GmbH; Copyright (c) PaddlePaddle Authors</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageProjectUrl>https://github.com/theolivenbaum/PaddleOCR</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/theolivenbaum/PaddleOCR</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/curiosity-ai/PaddleOCR</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/curiosity-ai/PaddleOCR</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>ocr;paddleocr;paddleocr-vl;document-parsing;vlm;layout-detection;markdown;pdf</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
