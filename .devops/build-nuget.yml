@@ -23,7 +23,12 @@ pool:
   vmImage: 'ubuntu-22.04'
 
 steps:
-- task: NuGetToolInstaller@0
+# Left unspecified, the installer picks 4.9.6. Pushing through a service connection that uses an
+# API key needs 7.6 or later: the push task hands the key over in NUGET_API_KEY.
+- task: NuGetToolInstaller@1
+  displayName: 'Use NuGet 7.9.1'
+  inputs:
+    versionSpec: '7.9.1'
 
 - task: PowerShell@2
   displayName: 'Create CalVer Version'
