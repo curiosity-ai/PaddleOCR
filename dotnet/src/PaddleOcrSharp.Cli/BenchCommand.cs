@@ -14,6 +14,11 @@ public static class BenchCommand
     /// <summary>Runs the <c>bench</c> verb.</summary>
     public static async Task<int> RunAsync(CommandLine command)
     {
+        if (command.Get("pages") is { } pages)
+        {
+            return await PagesBenchmark.RunAsync(command, pages).ConfigureAwait(false);
+        }
+
         int width = command.GetInt("width", 1024);
         int height = command.GetInt("height", 1024);
         int iterations = Math.Max(1, command.GetInt("iterations", 3));
@@ -113,7 +118,7 @@ public static class BenchCommand
                 prompt,
                 imageEmbeddings,
                 preprocessed.Grid,
-                GenerationOptions.Default with { MaxNewTokens = tokens },
+                GenerationOptions.Default with { MaxNewTokens = tokens, Speculate = command.GetBool("speculate", true) },
                 out _,
                 stages);
             TimeSpan elapsed = clock.Elapsed;
@@ -131,6 +136,12 @@ public static class BenchCommand
             }
         }
 
+        if (model.Speculation is { Proposed: > 0 } speculation)
+        {
+            Console.WriteLine(
+                $"Speculation: {speculation.Accepted} of {speculation.Proposed} proposed tokens accepted "
+                + $"({100.0 * speculation.Accepted / speculation.Proposed:F0}%)");
+        }
     }
 
     /// <summary>Times the layout graph and reports which operators dominate it.</summary>

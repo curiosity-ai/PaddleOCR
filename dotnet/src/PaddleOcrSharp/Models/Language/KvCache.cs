@@ -108,6 +108,15 @@ public sealed class KvCache : IDisposable
     public ReadOnlyMemory<float> ValueWindow(int layer, int positions) =>
         _values[layer].AsMemory(0, positions * _width);
 
+    /// <summary>Forgets every position from <paramref name="length"/> on.</summary>
+    /// <param name="length">Positions to keep, at most <see cref="Length"/>.</param>
+    public void Truncate(int length)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(length, Length);
+        ArgumentOutOfRangeException.ThrowIfNegative(length);
+        Length = length;
+    }
+
     /// <summary>Marks <paramref name="count"/> positions as written.</summary>
     public void Advance(int count) => Length += count;
 

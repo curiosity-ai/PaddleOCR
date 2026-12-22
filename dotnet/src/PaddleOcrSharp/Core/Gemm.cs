@@ -89,6 +89,12 @@ public static class Gemm
         Memory<float> y,
         int cols)
     {
+        if (rows == 1 && weight.Int4 is not null)
+        {
+            Int4Weights.LinearMany(x, [new LinearPart(weight, bias, y)]);
+            return;
+        }
+
         if ((long)rows * cols * inner < ParallelThreshold || Environment.ProcessorCount <= 1)
         {
             RunPanel(x.Span, rows, inner, weight, bias.Span, y.Span, cols, 0, cols);
@@ -99,6 +105,13 @@ public static class Gemm
         if (GemmInt8.Applies(rows, weight))
         {
             GemmInt8.LinearMany(x, rows, inner, [new LinearPart(weight, bias, y)]);
+            return;
+        }
+
+        // The tiles take bfloat16 weights from two rows up.
+        if (GemmAmx.Applies(rows, weight))
+        {
+            GemmAmx.LinearMany(x, rows, inner, [new LinearPart(weight, bias, y)]);
             return;
         }
 
@@ -191,6 +204,11 @@ public static class Gemm
 
     private static void LinearManyCore(ReadOnlyMemory<float> x, int rows, int inner, LinearPart[] parts, long work)
     {
+        if (rows == 1 && parts[0].Weight.Int4 is not null)
+        {
+            Int4Weights.LinearMany(x, parts);
+            return;
+        }
 
         if (work < ParallelThreshold || Environment.ProcessorCount <= 1)
         {
@@ -205,6 +223,12 @@ public static class Gemm
         if (GemmInt8.AppliesToAll(rows, parts))
         {
             GemmInt8.LinearMany(x, rows, inner, parts);
+            return;
+        }
+
+        if (GemmAmx.AppliesToAll(rows, parts))
+        {
+            GemmAmx.LinearMany(x, rows, inner, parts);
             return;
         }
 

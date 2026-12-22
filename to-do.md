@@ -300,3 +300,17 @@ orientation classifier.*
       panel once per four activation rows, which is 0.5 bytes per flop from L2 whatever the panel
       width. That is a change to the kernel both model halves depend on, so it wants its own
       measurement pass with the vision tower as a control.
+
+## Twice as fast at 100 dpi
+
+- [x] `bench --pages`: a warm end-to-end benchmark over a directory, headed by the machine's own figures (cores,
+      instruction sets, FMA rate, bandwidth), with `--results` / `--compare`; twelve synthetic pages and a
+      scorer in `dotnet/tools/page_bench`.
+- [x] AMX for the matrix products, both attentions and the layout convolutions; huge pages; speculative decoding with a
+      four-bit draft; vector norms and rotary embedding. **2.43x**, byte-identical output.
+- [ ] AMX on Windows: calling convention, `VirtualAlloc`, `EnableProcessOptionalXStateFeatures`.
+- [ ] Decide on `min_pixels` with the real corpus: half of upstream's floor lost nothing on the synthetic pages
+      and saves another third of the time.
+- [ ] Speculate for a batch as well as for a sequence on its own.
+- [ ] Without AMX the default settings are about as fast as before; the draft model needs a multi-row kernel
+      that streams at the machine's rate there.

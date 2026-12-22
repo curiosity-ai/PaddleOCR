@@ -131,7 +131,11 @@ while looking entirely reasonable.
 - **Consuming the result through a `volatile` field.** The release barrier makes the JIT keep
   every SIMD local in the frame across the loop, so the body becomes load-operate-store and
   reports store-forwarding throughput. On the reference machine that turned 159 GFLOP/s into 27.
-  `GC.KeepAlive` prevents dead-code elimination without touching register allocation.
+  Store it in a plain static instead.
+- **Consuming the result through `GC.KeepAlive`.** On a `float` it keeps nothing alive: the box is
+  dead, the JIT removes it, and then the loop with it. `MachineProfile` did this and timed an empty
+  `dec; jne`, which is where its 988-1465 GFLOP/s on a 223 GFLOP/s core came from. If a ceiling
+  looks impossible, read the loop with `DOTNET_JitDisasm`.
 
 A third, related: an indexed accumulator — an array or a `stackalloc` span — is never
 enregistered, so the chains have to be named locals.

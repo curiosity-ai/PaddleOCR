@@ -18,6 +18,19 @@ public static class Kernels
     public static void AddInPlace(Span<float> destination, ReadOnlySpan<float> source) =>
         TensorPrimitives.Add(destination, source[..destination.Length], destination);
 
+    /// <summary><see cref="AddInPlace"/> over a whole activation matrix, split across threads.</summary>
+    /// <param name="destination">Values added to.</param>
+    /// <param name="source">Values to add.</param>
+    public static void AddInPlaceParallel(Memory<float> destination, ReadOnlyMemory<float> source) =>
+        Parallelism.Chunked(
+            destination.Length, (start, end) => AddInPlace(destination.Span[start..end], source.Span[start..end]));
+
+    /// <summary>Copies a whole activation matrix, split across threads.</summary>
+    /// <param name="source">Values to copy.</param>
+    /// <param name="destination">Receives them.</param>
+    public static void CopyParallel(ReadOnlyMemory<float> source, Memory<float> destination) =>
+        Parallelism.Chunked(source.Length, (start, end) => source.Span[start..end].CopyTo(destination.Span[start..end]));
+
     /// <summary>
     /// Adds <paramref name="source"/>, scaled four different ways, into four destinations.
     /// </summary>
@@ -117,9 +130,57 @@ public static class Kernels
     public static void MultiplyInPlace(Span<float> destination, ReadOnlySpan<float> source) =>
         TensorPrimitives.Multiply(destination, source[..destination.Length], destination);
 
+    /// <summary><see cref="MultiplyInPlace"/> over a whole activation matrix, split across threads.</summary>
+    /// <param name="destination">Values multiplied.</param>
+    /// <param name="source">Factors.</param>
+    public static void MultiplyInPlaceParallel(Memory<float> destination, ReadOnlyMemory<float> source) =>
+        Parallelism.Chunked(
+            destination.Length, (start, end) => MultiplyInPlace(destination.Span[start..end], source.Span[start..end]));
+
     /// <summary><c>destination *= scale</c>.</summary>
     public static void Scale(Span<float> destination, float scale) =>
         TensorPrimitives.Multiply(destination, scale, destination);
+
+    /// <summary>
+    /// The rotary embedding's rotation of one row: <c>low · cos − high · sin</c> and
+    /// <c>high · cos + low · sin</c>, in place over the two halves of a head.
+    /// </summary>
+    /// <remarks>Products and sums are rounded separately, as in the scalar form, so the width changes no bit.</remarks>
+    internal static void Rotate(
+        Span<float> low,
+        Span<float> high,
+        ReadOnlySpan<float> lowCos,
+        ReadOnlySpan<float> lowSin,
+        ReadOnlySpan<float> highCos,
+        ReadOnlySpan<float> highSin)
+    {
+        int length = low.Length;
+        high = high[..length];
+        lowCos = lowCos[..length];
+        lowSin = lowSin[..length];
+        highCos = highCos[..length];
+        highSin = highSin[..length];
+
+        int i = 0;
+        if (Simd.Use256)
+        {
+            for (; i <= length - Vector256<float>.Count; i += Vector256<float>.Count)
+            {
+                Vector256<float> a = Vector256.LoadUnsafe(in low[i]);
+                Vector256<float> b = Vector256.LoadUnsafe(in high[i]);
+                ((a * Vector256.LoadUnsafe(in lowCos[i])) - (b * Vector256.LoadUnsafe(in lowSin[i]))).StoreUnsafe(ref low[i]);
+                ((b * Vector256.LoadUnsafe(in highCos[i])) + (a * Vector256.LoadUnsafe(in highSin[i]))).StoreUnsafe(ref high[i]);
+            }
+        }
+
+        for (; i < length; i++)
+        {
+            float a = low[i];
+            float b = high[i];
+            low[i] = (a * lowCos[i]) - (b * lowSin[i]);
+            high[i] = (b * highCos[i]) + (a * highSin[i]);
+        }
+    }
 
     /// <summary>
     /// SiLU (a.k.a. swish): <c>x · sigmoid(x)</c> — the activation of the ERNIE MLP.

@@ -73,6 +73,9 @@ public static class Help
                                       Stop a block once its output has fallen into a verbatim
                                       cycle (default: true). The tokens this skips are the ones
                                       the repetition truncator discards anyway.
+              --speculate <bool>      Let a 4-bit copy of the decoder propose tokens for the model to
+                                      check, once a block decodes on its own (default: true). The
+                                      output is the same; it needs AMX and 190 MB.
               --profile               Print per-block tokens, timings and allocations, and the
                                       per-stage cost of everything outside the model call
               --layout-profile        Also print the layout graph's per-operator cost
@@ -103,6 +106,13 @@ public static class Help
               --tokens <n>               Tokens to decode per iteration (default: 32)
               --no-vl                    Skip the vision tower and decoder
               --no-layout                Skip the layout graph
+              --pages <dir>              Parse every page image in a directory, warm, and report best
+                                         of --rounds (default 3) with the spread and the stage split.
+                                         Takes the parse options too. --only <a,b> filters by name,
+                                         --output-dir writes the markdown, --results <json> records
+                                         the run and its machine, --compare <json> prints an earlier
+                                         run's beside this one's, --warmup-pages <n> shortens the
+                                         untimed first pass (default: every page).
               --gemm true                Sweep the GEMM shapes the model issues
               --calibrate false          Skip the machine measurement that heads the run
               --calibrate-seconds <f>    Time to spend measuring the machine (default: 4)

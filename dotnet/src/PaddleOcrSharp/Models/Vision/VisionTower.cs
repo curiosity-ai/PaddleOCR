@@ -175,7 +175,7 @@ public sealed class VisionTower
 
             using (profile?.Measure("norm"))
             {
-                hidden.Span.CopyTo(normed.Span);
+                Kernels.CopyParallel(hidden.Memory, normed.Memory);
                 Norms.LayerNormParallel(normed.Memory, width, layer.Norm1Weight, layer.Norm1Bias, _config.LayerNormEps);
             }
 
@@ -222,12 +222,12 @@ public sealed class VisionTower
 
             using (profile?.Measure("residual"))
             {
-                Kernels.AddInPlace(hidden.Span, normed.Span);
+                Kernels.AddInPlaceParallel(hidden.Memory, normed.Memory);
             }
 
             using (profile?.Measure("norm"))
             {
-                hidden.Span.CopyTo(normed.Span);
+                Kernels.CopyParallel(hidden.Memory, normed.Memory);
                 Norms.LayerNormParallel(normed.Memory, width, layer.Norm2Weight, layer.Norm2Bias, _config.LayerNormEps);
             }
 
@@ -250,7 +250,7 @@ public sealed class VisionTower
 
             using (profile?.Measure("residual"))
             {
-                Kernels.AddInPlace(hidden.Span, normed.Span);
+                Kernels.AddInPlaceParallel(hidden.Memory, normed.Memory);
             }
 
             trace?.Record($"layer{layerIndex}", hidden.Span, tokens, width);

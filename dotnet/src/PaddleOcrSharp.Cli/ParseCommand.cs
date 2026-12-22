@@ -72,44 +72,11 @@ public static class ParseCommand
                 cancellation.Token).ConfigureAwait(false)
             : null;
 
-        var options = DocumentParserOptions.Default with
-        {
-            UseLayoutDetection = useLayout,
-            UseDocOrientationClassify = useOrientation && orientationDirectory is not null,
-            UseDocUnwarping = useUnwarping && unwarpingDirectory is not null,
-            UseChartRecognition = command.GetBool("chart", false),
-            UseSealRecognition = command.GetBool("seal", false),
-            UseOcrForImageBlocks = command.GetBool("ocr-images", false),
-            MergeLayoutBlocks = command.GetBool("merge-blocks", true),
-            Layout = LayoutOptions.Default with
-            {
-                Threshold = command.GetFloat("layout-threshold", LayoutOptions.Default.Threshold),
-                Nms = command.GetBool("layout-nms", LayoutOptions.Default.Nms),
-            },
-            BlockConcurrency = command.GetInt("block-concurrency", 1),
-            DecodeBatch = command.GetInt("decode-batch", DocumentParserOptions.Default.DecodeBatch),
-            DecodeBatchBytes = command.GetInt(
-                "decode-batch-bytes", (int)Math.Min(int.MaxValue, DocumentParserOptions.Default.DecodeBatchBytes)),
-            Parallelism = ParallelismFrom(command),
-            Profile = command.GetBool("profile", false) ? new RecognitionProfile() : null,
-            StageProfile = command.GetBool("profile", false) ? new PageProfile() : null,
-            LayoutProfile = command.GetBool("layout-profile", false) ? new PirProfile() : null,
-            Generation = GenerationOptions.Default with
-            {
-                MaxNewTokens = command.GetInt("max-new-tokens", GenerationOptions.Default.MaxNewTokens),
-                StopOnRepetition = command.GetBool("stop-on-repetition", true),
-            },
-            PixelBudgets = new BlockPixelBudgets
-            {
-                MinPixels = command.GetInt("min-pixels", BlockPrompt.DefaultMinPixels),
-                MaxPixels = command.GetInt("max-pixels", BlockPrompt.DefaultMaxPixels),
-                OcrMaxPixels = OptionalPixels(command, "ocr-max-pixels"),
-                TableMaxPixels = OptionalPixels(command, "table-max-pixels"),
-                ChartMaxPixels = OptionalPixels(command, "chart-max-pixels"),
-                FormulaMaxPixels = OptionalPixels(command, "formula-max-pixels"),
-                SealMaxPixels = OptionalPixels(command, "seal-max-pixels"),
-            },
-        };
+        DocumentParserOptions options = OptionsFrom(
+            command,
+            useLayout,
+            useOrientation && orientationDirectory is not null,
+            useUnwarping && unwarpingDirectory is not null);
 
         var clock = Stopwatch.StartNew();
         using DocumentParser parser = DocumentParser.Load(
@@ -197,6 +164,49 @@ public static class ParseCommand
 
         return 0;
     }
+
+    /// <summary>Builds the pipeline options the command line asks for; shared by <c>parse</c> and <c>bench --pages</c>.</summary>
+    internal static DocumentParserOptions OptionsFrom(
+        CommandLine command, bool useLayout, bool useOrientation, bool useUnwarping) =>
+        DocumentParserOptions.Default with
+        {
+            UseLayoutDetection = useLayout,
+            UseDocOrientationClassify = useOrientation,
+            UseDocUnwarping = useUnwarping,
+            UseChartRecognition = command.GetBool("chart", false),
+            UseSealRecognition = command.GetBool("seal", false),
+            UseOcrForImageBlocks = command.GetBool("ocr-images", false),
+            MergeLayoutBlocks = command.GetBool("merge-blocks", true),
+            Layout = LayoutOptions.Default with
+            {
+                Threshold = command.GetFloat("layout-threshold", LayoutOptions.Default.Threshold),
+                Nms = command.GetBool("layout-nms", LayoutOptions.Default.Nms),
+            },
+            BlockConcurrency = command.GetInt("block-concurrency", 1),
+            DecodeBatch = command.GetInt("decode-batch", DocumentParserOptions.Default.DecodeBatch),
+            DecodeBatchBytes = command.GetInt(
+                "decode-batch-bytes", (int)Math.Min(int.MaxValue, DocumentParserOptions.Default.DecodeBatchBytes)),
+            Parallelism = ParallelismFrom(command),
+            Profile = command.GetBool("profile", false) ? new RecognitionProfile() : null,
+            StageProfile = command.GetBool("profile", false) ? new PageProfile() : null,
+            LayoutProfile = command.GetBool("layout-profile", false) ? new PirProfile() : null,
+            Generation = GenerationOptions.Default with
+            {
+                MaxNewTokens = command.GetInt("max-new-tokens", GenerationOptions.Default.MaxNewTokens),
+                StopOnRepetition = command.GetBool("stop-on-repetition", true),
+                Speculate = command.GetBool("speculate", true),
+            },
+            PixelBudgets = new BlockPixelBudgets
+            {
+                MinPixels = command.GetInt("min-pixels", BlockPrompt.DefaultMinPixels),
+                MaxPixels = command.GetInt("max-pixels", BlockPrompt.DefaultMaxPixels),
+                OcrMaxPixels = OptionalPixels(command, "ocr-max-pixels"),
+                TableMaxPixels = OptionalPixels(command, "table-max-pixels"),
+                ChartMaxPixels = OptionalPixels(command, "chart-max-pixels"),
+                FormulaMaxPixels = OptionalPixels(command, "formula-max-pixels"),
+                SealMaxPixels = OptionalPixels(command, "seal-max-pixels"),
+            },
+        };
 
     /// <summary>
     /// The kernels' degree of parallelism, or <see langword="null"/> for one worker per core.

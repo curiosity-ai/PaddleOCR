@@ -88,7 +88,9 @@ public sealed class WeightStore : IDisposable
                 tensor);
         }
 
-        return tensor.AsMatrix();
+        // The decoder's weights are streamed from memory once a token, so they are kept in the order
+        // the tiles read them; the tower's are reused across a page of patches and stay where they are.
+        return role == WeightRole.Decoder ? tensor.AsMatrix().WithTiles() : tensor.AsMatrix();
     }
 
     /// <summary>

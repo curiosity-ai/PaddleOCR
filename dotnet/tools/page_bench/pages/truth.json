@@ -1,0 +1,550 @@
+[
+ {
+  "name": "01_letter",
+  "text": [
+   "Harbour Trust Office, 14 Quay Street, Northport",
+   "14 March 2019",
+   "Dear Mrs Aldington,",
+   "A committee of five members was appointed to examine the accounts. It met on eleven occasions and heard evidence from the treasurer, the harbour master and the two engineers responsible for the northern extension, whose report is printed as an appendix.",
+   "The proposal was adopted by 27 votes to 9, with 4 abstentions. Members asked that a further report be prepared before the end of the financial year, setting out the cost of the scheme and the arrangements for its supervision.",
+   "We thank the staff of the regional archive for their patience, and in particular for allowing us to photograph the ledgers of 1874 to 1891, which had not been opened since they were deposited.",
+   "Yours sincerely,",
+   "Thomas Verrill, Secretary"
+  ],
+  "tables": [],
+  "formulas": []
+ },
+ {
+  "name": "02_book",
+  "text": [
+   "The Harbour in Winter",
+   "Most of the older buildings along the quay were raised on timber piles, and it is the condition of these piles, rather than that of the walls above them, which decides how long a warehouse may safely remain in use. Where the timber has stayed wet it is as sound as on the day it was driven.",
+   "Visitors who arrive by the coast road see the lighthouse first, then the long grey roof of the market, and only at the last turning the town itself, folded into the hillside as though it had been put away for the winter.",
+   "No single cause explains the decline. The new bridge took the ferry traffic, the railway took the grain, and by the time the canal had been widened there was very little left for it to carry except coal and, in the summer months, a few pleasure boats.",
+   "It is worth asking why the smaller workshops survived while the larger ones closed. Rents were no lower, and wages were if anything a little higher; but the small shops could change what they made within a week, and they carried almost no stock from one season to the next.",
+   "Paper made from cotton rag keeps its strength for centuries, whereas paper made from untreated wood pulp turns brown and brittle within a lifetime. The difference lies in the acid left behind by the process, and not in the fibre itself.",
+   "The survey was carried out between March and October, when the river stands low enough for the lower terraces to be reached on foot. Each of the nine stations was visited at least twice, and the readings were taken by two observers working independently of one another.",
+   "In practice the operator needs only three controls. The first sets the speed of the belt, the second the pressure of the rollers, and the third stops the machine at once; everything else can be left as the manufacturer adjusted it.",
+   "The method has one practical weakness. If the sample is allowed to dry before weighing, the surface layer hardens and traps the moisture beneath it, so that the final figure is too high by an amount which depends on the thickness of the sample and cannot be corrected afterwards."
+  ],
+  "tables": [],
+  "formulas": []
+ },
+ {
+  "name": "03_two_column",
+  "text": [
+   "Seasonal Change on the Lower Terraces",
+   "1. Introduction",
+   "The survey was carried out between March and October, when the river stands low enough for the lower terraces to be reached on foot. Each of the nine stations was visited at least twice, and the readings were taken by two observers working independently of one another.",
+   "No single cause explains the decline. The new bridge took the ferry traffic, the railway took the grain, and by the time the canal had been widened there was very little left for it to carry except coal and, in the summer months, a few pleasure boats.",
+   "2. Method",
+   "Temperatures were recorded every fifteen minutes with a calibrated probe placed at a depth of forty centimetres. Readings taken within one hour of rainfall were excluded, which removed 214 of the 6,840 observations and left the seasonal averages almost unchanged.",
+   "The method has one practical weakness. If the sample is allowed to dry before weighing, the surface layer hardens and traps the moisture beneath it, so that the final figure is too high by an amount which depends on the thickness of the sample and cannot be corrected afterwards.",
+   "In practice the operator needs only three controls. The first sets the speed of the belt, the second the pressure of the rollers, and the third stops the machine at once; everything else can be left as the manufacturer adjusted it.",
+   "3. Results",
+   "Most of the older buildings along the quay were raised on timber piles, and it is the condition of these piles, rather than that of the walls above them, which decides how long a warehouse may safely remain in use. Where the timber has stayed wet it is as sound as on the day it was driven.",
+   "It is worth asking why the smaller workshops survived while the larger ones closed. Rents were no lower, and wages were if anything a little higher; but the small shops could change what they made within a week, and they carried almost no stock from one season to the next.",
+   "4. Discussion",
+   "Paper made from cotton rag keeps its strength for centuries, whereas paper made from untreated wood pulp turns brown and brittle within a lifetime. The difference lies in the acid left behind by the process, and not in the fibre itself.",
+   "Visitors who arrive by the coast road see the lighthouse first, then the long grey roof of the market, and only at the last turning the town itself, folded into the hillside as though it had been put away for the winter.",
+   "A committee of five members was appointed to examine the accounts. It met on eleven occasions and heard evidence from the treasurer, the harbour master and the two engineers responsible for the northern extension, whose report is printed as an appendix.",
+   "Acknowledgements",
+   "We thank the staff of the regional archive for their patience, and in particular for allowing us to photograph the ledgers of 1874 to 1891, which had not been opened since they were deposited."
+  ],
+  "tables": [],
+  "formulas": []
+ },
+ {
+  "name": "04_ruled_table",
+  "text": [
+   "Station Readings",
+   "Temperatures were recorded every fifteen minutes with a calibrated probe placed at a depth of forty centimetres. Readings taken within one hour of rainfall were excluded, which removed 214 of the 6,840 observations and left the seasonal averages almost unchanged.",
+   "Table 1. Mean readings by station and month.",
+   "Each value is the mean of three repeated measurements."
+  ],
+  "tables": [
+   [
+    [
+     "Station",
+     "Depth (m)",
+     "March",
+     "May",
+     "July",
+     "September",
+     "Mean"
+    ],
+    [
+     "Alder",
+     "1.0",
+     "5.70",
+     "16.03",
+     "21.84",
+     "23.36",
+     "7.79"
+    ],
+    [
+     "Birch",
+     "5.6",
+     "11.96",
+     "9.26",
+     "18.87",
+     "5.79",
+     "15.21"
+    ],
+    [
+     "Cedar",
+     "6.2",
+     "20.19",
+     "15.84",
+     "14.23",
+     "21.54",
+     "23.91"
+    ],
+    [
+     "Elm",
+     "7.5",
+     "23.34",
+     "9.94",
+     "12.52",
+     "21.99",
+     "17.06"
+    ],
+    [
+     "Hazel",
+     "9.1",
+     "23.24",
+     "7.29",
+     "21.16",
+     "22.14",
+     "9.88"
+    ],
+    [
+     "Larch",
+     "9.4",
+     "12.29",
+     "10.17",
+     "14.30",
+     "11.91",
+     "19.80"
+    ],
+    [
+     "Maple",
+     "7.2",
+     "14.89",
+     "15.85",
+     "5.87",
+     "16.19",
+     "12.64"
+    ],
+    [
+     "Oak",
+     "6.3",
+     "20.90",
+     "13.85",
+     "19.46",
+     "5.43",
+     "7.83"
+    ],
+    [
+     "Rowan",
+     "3.0",
+     "19.61",
+     "5.68",
+     "7.62",
+     "16.34",
+     "15.58"
+    ],
+    [
+     "Willow",
+     "7.6",
+     "10.28",
+     "12.78",
+     "12.24",
+     "22.18",
+     "23.85"
+    ]
+   ]
+  ],
+  "formulas": []
+ },
+ {
+  "name": "05_financial",
+  "text": [
+   "Consolidated Balance Sheet",
+   "All amounts in thousands of euros",
+   "The accompanying notes form an integral part of these financial statements."
+  ],
+  "tables": [
+   [
+    [
+     "Assets",
+     "2023",
+     "2022",
+     "2021"
+    ],
+    [
+     "Cash and equivalents",
+     "56,932.16",
+     "68,727.33",
+     "45,156.07"
+    ],
+    [
+     "Trade receivables",
+     "13,406.17",
+     "43,797.03",
+     "49,854.46"
+    ],
+    [
+     "Inventories",
+     "57,123.67",
+     "9,970.06",
+     "81,756.38"
+    ],
+    [
+     "Prepaid expenses",
+     "19,433.16",
+     "93,975.99",
+     "11,927.87"
+    ],
+    [
+     "Property and equipment",
+     "61,321.67",
+     "60,524.58",
+     "15,552.25"
+    ],
+    [
+     "Intangible assets",
+     "78,477.59",
+     "87,965.27",
+     "20,121.27"
+    ],
+    [
+     "Deferred tax",
+     "39,387.09",
+     "63,829.63",
+     "13,046.15"
+    ],
+    [
+     "Total assets",
+     "9,527.94",
+     "53,396.04",
+     "54,302.73"
+    ]
+   ],
+   [
+    [
+     "Liabilities",
+     "2023",
+     "2022",
+     "2021"
+    ],
+    [
+     "Trade payables",
+     "47,949.46",
+     "1,604.22",
+     "20,920.57"
+    ],
+    [
+     "Short-term borrowings",
+     "12,067.60",
+     "17,420.69",
+     "24,595.66"
+    ],
+    [
+     "Accrued expenses",
+     "4,915.17",
+     "36,424.75",
+     "39,097.82"
+    ],
+    [
+     "Long-term debt",
+     "55,614.75",
+     "68,151.31",
+     "81,342.53"
+    ],
+    [
+     "Pension obligations",
+     "76,678.14",
+     "57,736.79",
+     "93,382.91"
+    ],
+    [
+     "Share capital",
+     "76,991.79",
+     "56,447.00",
+     "15,748.51"
+    ],
+    [
+     "Retained earnings",
+     "74,822.29",
+     "59,301.55",
+     "83,156.50"
+    ],
+    [
+     "Total liabilities",
+     "89,402.31",
+     "77,947.98",
+     "7,079.96"
+    ]
+   ]
+  ],
+  "formulas": []
+ },
+ {
+  "name": "06_math_text",
+  "text": [
+   "Bounds for Smooth Functions",
+   "be a function with derivative",
+   "on the closed interval",
+   "for the width of each part.",
+   "We assume throughout that the function is continuous on the closed interval.",
+   "The remainder satisfies",
+   "and therefore tends to zero as the number of parts increases.",
+   "Substituting this result into the previous equation gives the final form.",
+   "This estimate is used repeatedly in the sections that follow.",
+   "The method has one practical weakness. If the sample is allowed to dry before weighing, the surface layer hardens and traps the moisture beneath it, so that the final figure is too high by an amount which depends on the thickness of the sample and cannot be corrected afterwards."
+  ],
+  "tables": [],
+  "formulas": [
+   "f",
+   "f'(x)",
+   "M",
+   "[a,b]",
+   "h = (b-a)/n",
+   "\\int_a^b f(x)\\,dx = \\sum_{i=0}^{n-1} f(x_i)\\,h + R_n",
+   "|R_n| \\le \\frac{M(b-a)^2}{2n}",
+   "f(x) = \\sum_{k=0}^{\\infty} \\frac{f^{(k)}(a)}{k!}(x-a)^k",
+   "\\lim_{n\\to\\infty}\\left(1+\\frac{x}{n}\\right)^n = e^x"
+  ]
+ },
+ {
+  "name": "07_derivation",
+  "text": [
+   "Worked Solutions",
+   "Problem 1. Find the roots of the general quadratic.",
+   "Problem 2. Evaluate the Gaussian integral.",
+   "Problem 3. Write the rotation in matrix form.",
+   "Problem 4. State the wave equation and one solution.",
+   "Problem 5. Sum the series."
+  ],
+  "tables": [],
+  "formulas": [
+   "ax^2+bx+c=0",
+   "x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}",
+   "\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx=\\sqrt{\\pi}",
+   "\\begin{pmatrix} x' \\\\ y' \\end{pmatrix}=\\begin{pmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{pmatrix}\\begin{pmatrix} x \\\\ y \\end{pmatrix}",
+   "\\frac{\\partial^2 u}{\\partial t^2}=c^2\\frac{\\partial^2 u}{\\partial x^2}",
+   "u(x,t)=A\\sin(kx-\\omega t+\\varphi)",
+   "\\sum_{n=1}^{\\infty}\\frac{1}{n^2}=\\frac{\\pi^2}{6}"
+  ]
+ },
+ {
+  "name": "08_mixed_paper",
+  "text": [
+   "Drying Rates of Thin Samples",
+   "The method has one practical weakness. If the sample is allowed to dry before weighing, the surface layer hardens and traps the moisture beneath it, so that the final figure is too high by an amount which depends on the thickness of the sample and cannot be corrected afterwards.",
+   "Model",
+   "The mass lost per unit time is taken as proportional to the difference",
+   "between the present and the final mass.",
+   "Measurements",
+   "Table 2. Fitted parameters for four sample thicknesses.",
+   "Each value is the mean of three repeated measurements.",
+   "Temperatures were recorded every fifteen minutes with a calibrated probe placed at a depth of forty centimetres. Readings taken within one hour of rainfall were excluded, which removed 214 of the 6,840 observations and left the seasonal averages almost unchanged.",
+   "Paper made from cotton rag keeps its strength for centuries, whereas paper made from untreated wood pulp turns brown and brittle within a lifetime. The difference lies in the acid left behind by the process, and not in the fibre itself."
+  ],
+  "tables": [
+   [
+    [
+     "Thickness (mm)",
+     "Rate",
+     "Final mass (g)",
+     "Error (%)"
+    ],
+    [
+     "0.5",
+     "0.182",
+     "12.41",
+     "1.3"
+    ],
+    [
+     "1.0",
+     "0.097",
+     "24.86",
+     "1.9"
+    ],
+    [
+     "2.0",
+     "0.051",
+     "49.63",
+     "2.4"
+    ],
+    [
+     "4.0",
+     "0.026",
+     "99.20",
+     "3.8"
+    ]
+   ]
+  ],
+  "formulas": [
+   "m - m_0",
+   "\\frac{dm}{dt}=-\\lambda\\,(m-m_0)",
+   "m(t)=m_0+(m_1-m_0)\\,e^{-\\lambda t}"
+  ]
+ },
+ {
+  "name": "09_invoice",
+  "text": [
+   "INVOICE",
+   "Fenwick Instruments Ltd",
+   "Unit 7, Mill Lane, Carrow",
+   "Invoice No. 2024-0817",
+   "Date: 5 June 2024",
+   "Payment is due within thirty days of the invoice date.",
+   "Please quote the invoice number with your remittance."
+  ],
+  "tables": [
+   [
+    [
+     "Item",
+     "Description",
+     "Qty",
+     "Unit price",
+     "Amount"
+    ],
+    [
+     "A-104",
+     "Pressure gauge, brass",
+     "6",
+     "146.61",
+     "1,316.91"
+    ],
+    [
+     "A-221",
+     "Flow meter, 25 mm",
+     "2",
+     "78.80",
+     "1,866.98"
+    ],
+    [
+     "B-016",
+     "Valve seal kit",
+     "15",
+     "20.84",
+     "1,053.55"
+    ],
+    [
+     "B-342",
+     "Copper pipe, 3 m",
+     "3",
+     "304.53",
+     "800.52"
+    ],
+    [
+     "C-009",
+     "Calibration service",
+     "21",
+     "108.44",
+     "1,375.70"
+    ],
+    [
+     "C-118",
+     "Delivery and handling",
+     "24",
+     "68.73",
+     "1,559.95"
+    ]
+   ]
+  ],
+  "formulas": []
+ },
+ {
+  "name": "10_list",
+  "text": [
+   "Site Inspection Checklist",
+   "Before arrival",
+   "Confirm the appointment with the site manager",
+   "Check that the probe has been calibrated",
+   "Print the plan of the lower level",
+   "On site",
+   "Record the time and the weather",
+   "Photograph each doorway from both sides",
+   "Measure the depth of water in the sump",
+   "Note any cracks wider than 2 mm",
+   "Electrical",
+   "Test the emergency lighting",
+   "Read the main meter",
+   "After the visit",
+   "File the report within 5 working days",
+   "Return the keys to the office",
+   "Contact",
+   "Telephone 0555 014 226, weekdays from 8.30 to 17.00"
+  ],
+  "tables": [],
+  "formulas": []
+ },
+ {
+  "name": "11_poor_scan",
+  "text": [
+   "Report of the Committee",
+   "A committee of five members was appointed to examine the accounts. It met on eleven occasions and heard evidence from the treasurer, the harbour master and the two engineers responsible for the northern extension, whose report is printed as an appendix.",
+   "The proposal was adopted by 27 votes to 9, with 4 abstentions. Members asked that a further report be prepared before the end of the financial year, setting out the cost of the scheme and the arrangements for its supervision.",
+   "Most of the older buildings along the quay were raised on timber piles, and it is the condition of these piles, rather than that of the walls above them, which decides how long a warehouse may safely remain in use. Where the timber has stayed wet it is as sound as on the day it was driven.",
+   "No single cause explains the decline. The new bridge took the ferry traffic, the railway took the grain, and by the time the canal had been widened there was very little left for it to carry except coal and, in the summer months, a few pleasure boats.",
+   "In practice the operator needs only three controls. The first sets the speed of the belt, the second the pressure of the rollers, and the third stops the machine at once; everything else can be left as the manufacturer adjusted it."
+  ],
+  "tables": [],
+  "formulas": []
+ },
+ {
+  "name": "12_two_column_mixed",
+  "text": [
+   "Load Limits of Timber Piles",
+   "1. Background",
+   "Most of the older buildings along the quay were raised on timber piles, and it is the condition of these piles, rather than that of the walls above them, which decides how long a warehouse may safely remain in use. Where the timber has stayed wet it is as sound as on the day it was driven.",
+   "The survey was carried out between March and October, when the river stands low enough for the lower terraces to be reached on foot. Each of the nine stations was visited at least twice, and the readings were taken by two observers working independently of one another.",
+   "2. Theory",
+   "The constant depends only on the dimension and not on the choice of basis.",
+   "The remaining cases follow by the same argument.",
+   "3. Tests",
+   "Table 1. Failure load by diameter.",
+   "The method has one practical weakness. If the sample is allowed to dry before weighing, the surface layer hardens and traps the moisture beneath it, so that the final figure is too high by an amount which depends on the thickness of the sample and cannot be corrected afterwards.",
+   "4. Conclusion",
+   "It is worth asking why the smaller workshops survived while the larger ones closed. Rents were no lower, and wages were if anything a little higher; but the small shops could change what they made within a week, and they carried almost no stock from one season to the next.",
+   "Paper made from cotton rag keeps its strength for centuries, whereas paper made from untreated wood pulp turns brown and brittle within a lifetime. The difference lies in the acid left behind by the process, and not in the fibre itself."
+  ],
+  "tables": [
+   [
+    [
+     "Pile",
+     "Diameter",
+     "Load (kN)"
+    ],
+    [
+     "P1",
+     "180",
+     "214.5"
+    ],
+    [
+     "P2",
+     "220",
+     "318.2"
+    ],
+    [
+     "P3",
+     "260",
+     "451.7"
+    ],
+    [
+     "P4",
+     "300",
+     "602.9"
+    ]
+   ]
+  ],
+  "formulas": [
+   "\\sigma=\\frac{F}{A}+\\frac{My}{I}",
+   "F_c=\\frac{\\pi^2EI}{(KL)^2}"
+  ]
+ }
+]
