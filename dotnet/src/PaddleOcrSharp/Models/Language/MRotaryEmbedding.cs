@@ -96,12 +96,6 @@ public sealed class MRotaryEmbedding
     public void Apply(Span<float> head, ReadOnlySpan<float> cos, ReadOnlySpan<float> sin)
     {
         int half = HalfHeadDim;
-        for (int i = 0; i < half; i++)
-        {
-            float low = head[i];
-            float high = head[half + i];
-            head[i] = (low * cos[i]) - (high * sin[i]);
-            head[half + i] = (high * cos[i]) + (low * sin[i]);
-        }
+        Core.Kernels.Rotate(head[..half], head[half..], cos, sin, cos, sin);
     }
 }

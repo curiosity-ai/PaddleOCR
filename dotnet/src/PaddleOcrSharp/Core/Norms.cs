@@ -22,19 +22,9 @@ public static class Norms
         for (int r = 0; r < rows; r++)
         {
             Span<float> row = values.Slice(r * width, width);
-
-            float sumSquares = 0f;
-            for (int i = 0; i < width; i++)
-            {
-                float v = row[i];
-                sumSquares += v * v;
-            }
-
-            float scale = 1f / MathF.Sqrt((sumSquares / width) + epsilon);
-            for (int i = 0; i < width; i++)
-            {
-                row[i] = row[i] * scale * weight[i];
-            }
+            float scale = 1f / MathF.Sqrt((TensorPrimitives.SumOfSquares(row) / width) + epsilon);
+            TensorPrimitives.Multiply(row, scale, row);
+            TensorPrimitives.Multiply(row, weight, row);
         }
     }
 
@@ -54,36 +44,15 @@ public static class Norms
         {
             Span<float> row = values.Slice(r * width, width);
 
-            float sum = 0f;
-            for (int i = 0; i < width; i++)
+            // Vector sums, as PyTorch's are. Each pass runs over a row that sits in L1.
+            float mean = TensorPrimitives.Sum(row) / width;
+            TensorPrimitives.Subtract(row, mean, row);
+            float scale = 1f / MathF.Sqrt((TensorPrimitives.SumOfSquares(row) / width) + epsilon);
+            TensorPrimitives.Multiply(row, scale, row);
+            TensorPrimitives.Multiply(row, weight, row);
+            if (!bias.IsEmpty)
             {
-                sum += row[i];
-            }
-
-            float mean = sum / width;
-
-            float sumSquares = 0f;
-            for (int i = 0; i < width; i++)
-            {
-                float d = row[i] - mean;
-                sumSquares += d * d;
-            }
-
-            float scale = 1f / MathF.Sqrt((sumSquares / width) + epsilon);
-
-            if (bias.IsEmpty)
-            {
-                for (int i = 0; i < width; i++)
-                {
-                    row[i] = (row[i] - mean) * scale * weight[i];
-                }
-            }
-            else
-            {
-                for (int i = 0; i < width; i++)
-                {
-                    row[i] = ((row[i] - mean) * scale * weight[i]) + bias[i];
-                }
+                TensorPrimitives.Add(row, bias, row);
             }
         }
     }

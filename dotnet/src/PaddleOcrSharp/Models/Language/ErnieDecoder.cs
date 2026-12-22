@@ -141,7 +141,7 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("norm"))
             {
-                hidden.Span[..(tokenCount * width)].CopyTo(normed.Span);
+                Kernels.CopyParallel(hidden[..(tokenCount * width)], normed.Memory);
                 Norms.RmsNormParallel(normed.Memory, width, layer.InputNorm, _config.RmsNormEps);
             }
 
@@ -160,8 +160,8 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("rope"))
             {
-                ApplyRope(queries.Span, tokenCount, queryHeads, headDim, cos.Span, sin.Span);
-                ApplyRope(keys.Span, tokenCount, keyValueHeads, headDim, cos.Span, sin.Span);
+                ApplyRopeParallel(queries.Memory, tokenCount, queryHeads, headDim, cos.Memory, sin.Memory);
+                ApplyRopeParallel(keys.Memory, tokenCount, keyValueHeads, headDim, cos.Memory, sin.Memory);
             }
 
             using (profile?.Measure("cache write"))
@@ -192,12 +192,12 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("residual"))
             {
-                Kernels.AddInPlace(hidden.Span[..(tokenCount * width)], normed.Span);
+                Kernels.AddInPlaceParallel(hidden[..(tokenCount * width)], normed.Memory);
             }
 
             using (profile?.Measure("norm"))
             {
-                hidden.Span[..(tokenCount * width)].CopyTo(normed.Span);
+                Kernels.CopyParallel(hidden[..(tokenCount * width)], normed.Memory);
                 Norms.RmsNormParallel(normed.Memory, width, layer.PostAttentionNorm, _config.RmsNormEps);
             }
 
@@ -216,7 +216,7 @@ public sealed class ErnieDecoder
             using (profile?.Measure("silu"))
             {
                 Kernels.SiluParallel(gate.Memory);
-                Kernels.MultiplyInPlace(gate.Span, up.Span);
+                Kernels.MultiplyInPlaceParallel(gate.Memory, up.Memory);
             }
 
             using (profile?.Measure("mlp gemm"))
@@ -227,7 +227,7 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("residual"))
             {
-                Kernels.AddInPlace(hidden.Span[..(tokenCount * width)], normed.Span);
+                Kernels.AddInPlaceParallel(hidden[..(tokenCount * width)], normed.Memory);
             }
 
             trace?.Record($"lm_layer{layerIndex}", hidden.Span, tokenCount, width);
@@ -323,7 +323,7 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("norm"))
             {
-                hidden.Span[..(batch * width)].CopyTo(normed.Span);
+                Kernels.CopyParallel(hidden[..(batch * width)], normed.Memory);
                 Norms.RmsNormParallel(normed.Memory, width, layer.InputNorm, _config.RmsNormEps);
             }
 
@@ -377,12 +377,12 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("residual"))
             {
-                Kernels.AddInPlace(hidden.Span[..(batch * width)], normed.Span);
+                Kernels.AddInPlaceParallel(hidden[..(batch * width)], normed.Memory);
             }
 
             using (profile?.Measure("norm"))
             {
-                hidden.Span[..(batch * width)].CopyTo(normed.Span);
+                Kernels.CopyParallel(hidden[..(batch * width)], normed.Memory);
                 Norms.RmsNormParallel(normed.Memory, width, layer.PostAttentionNorm, _config.RmsNormEps);
             }
 
@@ -401,7 +401,7 @@ public sealed class ErnieDecoder
             using (profile?.Measure("silu"))
             {
                 Kernels.SiluParallel(gate.Memory);
-                Kernels.MultiplyInPlace(gate.Span, up.Span);
+                Kernels.MultiplyInPlaceParallel(gate.Memory, up.Memory);
             }
 
             using (profile?.Measure("mlp gemm"))
@@ -412,7 +412,7 @@ public sealed class ErnieDecoder
 
             using (profile?.Measure("residual"))
             {
-                Kernels.AddInPlace(hidden.Span[..(batch * width)], normed.Span);
+                Kernels.AddInPlaceParallel(hidden[..(batch * width)], normed.Memory);
             }
         }
 
@@ -504,6 +504,35 @@ public sealed class ErnieDecoder
     /// </remarks>
     public void Logits(ReadOnlyMemory<float> hidden, int rows, Memory<float> logits) =>
         Gemm.Linear(hidden, rows, _config.HiddenSize, _lmHead, default, logits, _config.VocabSize);
+
+    private void ApplyRopeParallel(
+        Memory<float> projection, int tokenCount, int heads, int headDim, ReadOnlyMemory<float> cos, ReadOnlyMemory<float> sin)
+    {
+        if (tokenCount < 64)
+        {
+            ApplyRope(projection.Span, tokenCount, heads, headDim, cos.Span, sin.Span);
+        }
+        else
+        {
+            ApplyRopeChunked(projection, tokenCount, heads, headDim, cos, sin);
+        }
+    }
+
+    private void ApplyRopeChunked(
+        Memory<float> projection, int tokenCount, int heads, int headDim, ReadOnlyMemory<float> cos, ReadOnlyMemory<float> sin)
+    {
+        const int Chunk = 32;
+        int width = heads * headDim;
+        int half = _rope.HalfHeadDim;
+        Parallelism.For((tokenCount + Chunk - 1) / Chunk, index =>
+        {
+            int start = index * Chunk;
+            int count = Math.Min(Chunk, tokenCount - start);
+            ApplyRope(
+                projection.Span.Slice(start * width, count * width), count, heads, headDim,
+                cos.Span.Slice(start * half, count * half), sin.Span.Slice(start * half, count * half));
+        });
+    }
 
     private void ApplyRope(
         Span<float> projection,

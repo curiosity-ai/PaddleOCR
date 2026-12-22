@@ -46,6 +46,7 @@ internal sealed unsafe class AmxWeightTiles(WeightMatrix source)
 
             int blocks = (_source.Rows + BlockRows - 1) / BlockRows;
             byte[] tiles = GC.AllocateUninitializedArray<byte>(checked((int)((blocks * BlockBytes) + 63)), pinned: true);
+            HugePages.Advise(tiles);
             byte* start = (byte*)(((nint)Unsafe.AsPointer(ref MemoryMarshal.GetArrayDataReference(tiles)) + 63) & ~63);
             Fill(start, blocks);
             _tiles = tiles;

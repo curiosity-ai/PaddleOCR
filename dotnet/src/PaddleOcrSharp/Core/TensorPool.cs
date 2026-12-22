@@ -73,7 +73,7 @@ public static class TensorPool
     {
         ArgumentOutOfRangeException.ThrowIfNegative(length);
 
-        float[] array = length == 0 ? [] : ArrayPool<float>.Shared.Rent(length + AlignmentSlack);
+        float[] array = length == 0 ? [] : RentLarge(length + AlignmentSlack);
         int offset = length == 0 ? 0 : AlignmentOffset(array);
         if (clear && length > 0)
         {
@@ -112,15 +112,22 @@ public static class TensorPool
         return (int)(((64 - (address & 63)) & 63) >> 2);
     }
 
+    private static float[] RentLarge(int length)
+    {
+        float[] array = ArrayPool<float>.Shared.Rent(length);
+        HugePages.Advise(array);
+        return array;
+    }
+
     /// <summary>Rents a raw float array of at least <paramref name="length"/> elements.</summary>
-    internal static float[] RentArray(int length) => length == 0 ? [] : ArrayPool<float>.Shared.Rent(length);
+    internal static float[] RentArray(int length) => length == 0 ? [] : RentLarge(length);
 
     /// <summary>
     /// Rents a raw float array with <see cref="AlignmentSlack"/> spare elements, for a caller that
     /// slices its own cache-line-aligned region out of it with <see cref="AlignmentOffset(float[])"/>.
     /// </summary>
     internal static float[] RentAlignableArray(int length) =>
-        length == 0 ? [] : ArrayPool<float>.Shared.Rent(length + AlignmentSlack);
+        length == 0 ? [] : RentLarge(length + AlignmentSlack);
 
     /// <summary>
     /// How many bytes into <paramref name="array"/> the next 64-byte boundary lies; see
