@@ -37,9 +37,11 @@ public readonly struct WeightMatrix
         int groupSize = 0,
         bool computeInt8 = false,
         Int8Companion? companion = null,
-        AmxWeightTiles? tiles = null)
+        AmxWeightTiles? tiles = null,
+        Int4Weights? int4 = null)
     {
         _tiles = tiles;
+        Int4 = int4;
         FromCheckpoint = fromCheckpoint;
         ComputeInt8 = computeInt8;
         _companion = companion;
@@ -59,6 +61,16 @@ public readonly struct WeightMatrix
     /// dot-product instruction; see <see cref="GemmInt8"/>. Set by the weight store, never by the file.
     /// </summary>
     internal bool ComputeInt8 { get; }
+
+    /// <summary>
+    /// A four-bit copy, which products of a single row use instead of the weights themselves. Only
+    /// the draft model of speculative decoding has one.
+    /// </summary>
+    internal Int4Weights? Int4 { get; }
+
+    /// <summary>This matrix with a four-bit copy; see <see cref="Int4"/>.</summary>
+    internal WeightMatrix WithInt4() => new(
+        _bytes, Dtype, Rows, Cols, FromCheckpoint, _scales, GroupSize, ComputeInt8, _companion, _tiles, new Int4Weights(this));
 
     /// <summary>The same weights cut into AMX tiles, when <see cref="WithTiles"/> asked for them.</summary>
     internal AmxWeightTiles? Tiles => _tiles;

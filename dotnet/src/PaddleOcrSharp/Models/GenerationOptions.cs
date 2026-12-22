@@ -55,6 +55,19 @@ public sealed record GenerationOptions
     /// <summary>Verbatim repetitions of one period that count as a cycle.</summary>
     public int RepetitionRepeats { get; init; } = 6;
 
+    /// <summary>
+    /// Whether a sequence that decodes on its own is sped up by letting a four-bit copy of the decoder
+    /// propose tokens and checking several of them in one pass. On by default.
+    /// </summary>
+    /// <remarks>
+    /// The output is the model's own greedy decode either way: a proposal is kept only where the model's
+    /// own choice is the same token. It applies to greedy decoding without a repetition penalty, on
+    /// processors with AMX, and holds about 190 MB for the copy once a block has needed it.
+    /// </remarks>
+    public bool Speculate { get; init; } = true;
+
+    internal bool CanSpeculate => Speculate && IsGreedy && RepetitionPenalty == 1f;
+
     /// <summary>Whether decoding is greedy.</summary>
     public bool IsGreedy => Temperature <= 0f;
 }

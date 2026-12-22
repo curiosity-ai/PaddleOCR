@@ -56,6 +56,41 @@ public sealed class ErnieDecoder
         }
     }
 
+    private ErnieDecoder(ErnieDecoder source)
+    {
+        _config = source._config;
+        _rope = source._rope;
+        _embeddings = source._embeddings;
+        _finalNorm = source._finalNorm;
+        _lmHead = source._lmHead.WithInt4();
+        _layers = [.. source._layers.Select(layer => new LayerWeights
+        {
+            InputNorm = layer.InputNorm,
+            PostAttentionNorm = layer.PostAttentionNorm,
+            Query = layer.Query.WithInt4(),
+            Key = layer.Key.WithInt4(),
+            Value = layer.Value.WithInt4(),
+            Output = layer.Output.WithInt4(),
+            Gate = layer.Gate.WithInt4(),
+            Up = layer.Up.WithInt4(),
+            Down = layer.Down.WithInt4(),
+        })];
+    }
+
+    /// <summary>
+    /// The draft model of speculative decoding: this decoder with its single-row products done in
+    /// four bits. It has the same geometry, so it reads and extends the same cache.
+    /// </summary>
+    internal ErnieDecoder CreateDraft() => new(this);
+
+    /// <summary>
+    /// Whether a draft would pay here: it needs the integer instruction, and checking several tokens
+    /// has to cost about what one does, which takes the tiles.
+    /// </summary>
+    internal bool CanDraft => Int4Weights.Supported && GemmAmx.Applies(_lmHead) && Int4Weights.Fits(_lmHead)
+        && _layers.All(layer => GemmAmx.Applies(layer.Gate) && Int4Weights.Fits(layer.Query)
+            && Int4Weights.Fits(layer.Output) && Int4Weights.Fits(layer.Down));
+
     /// <summary>Decoder configuration.</summary>
     public LanguageConfig Config => _config;
 
@@ -441,6 +476,60 @@ public sealed class ErnieDecoder
         int queryWidth,
         Memory<float> output)
     {
+        if (StepAttention.Applies(headDim, groups))
+        {
+            StepAttentionBatch(queries, caches, past, layer, batch, queryHeads, groups, headDim, keyValueWidth, queryWidth, output);
+            return;
+        }
+
+        BatchAttentionByHead(
+            queries, caches, past, layer, batch, queryHeads, groups, headDim, keyValueWidth, queryWidth, output);
+    }
+
+    private unsafe void StepAttentionBatch(
+        ReadOnlyMemory<float> queries,
+        KvCache[] caches,
+        int[] past,
+        int layer,
+        int batch,
+        int queryHeads,
+        int groups,
+        int headDim,
+        int keyValueWidth,
+        int queryWidth,
+        Memory<float> output)
+    {
+        float scale = _config.AttentionScale;
+        int sets = queryHeads / StepAttention.Heads;
+        Parallelism.For(batch * sets, index =>
+        {
+            int sequence = index / sets;
+            int head = index % sets * StepAttention.Heads;
+            int visible = past[sequence] + 1;
+            int at = (sequence * queryWidth) + (head * headDim);
+            int shared = head / groups * headDim;
+            fixed (float* q = queries.Span[at..], o = output.Span[at..])
+            fixed (float* k = caches[sequence].KeyWindow(layer, visible).Span[shared..])
+            fixed (float* v = caches[sequence].ValueWindow(layer, visible).Span[shared..])
+            {
+                StepAttention.Run(q, k, v, keyValueWidth, visible, headDim, scale, o);
+            }
+        });
+    }
+
+    private void BatchAttentionByHead(
+        ReadOnlyMemory<float> queries,
+        KvCache[] caches,
+        int[] past,
+        int layer,
+        int batch,
+        int queryHeads,
+        int groups,
+        int headDim,
+        int keyValueWidth,
+        int queryWidth,
+        Memory<float> output)
+    {
         float scale = _config.AttentionScale;
 
         Parallelism.For(
@@ -595,6 +684,13 @@ public sealed class ErnieDecoder
             return;
         }
 
+        if (StepAttention.Applies(headDim, groups))
+        {
+            StepAttentionCausal(
+                queries, keyMemory, valueMemory, pastLength, tokenCount, queryHeads, groups, headDim, keyValueWidth, scale, output);
+            return;
+        }
+
         CausalAttentionVector(
             queries, keyMemory, valueMemory, pastLength, tokenCount, queryHeads, groups, headDim, keyValueWidth, scale, output);
     }
@@ -655,6 +751,41 @@ public sealed class ErnieDecoder
                     AttentionAmx.Run(
                         q + ((long)start * queryWidth), queryWidth, Math.Min(AttentionAmx.Rows, tokenCount - start), visible,
                         headDim, pk, pv, scale, pastLength + start + 1, o + ((long)start * queryWidth), queryWidth, ps);
+                }
+            }
+        });
+    }
+
+    private static unsafe void StepAttentionCausal(
+        ReadOnlyMemory<float> queries,
+        ReadOnlyMemory<float> keys,
+        ReadOnlyMemory<float> values,
+        int pastLength,
+        int tokenCount,
+        int queryHeads,
+        int groups,
+        int headDim,
+        int keyValueWidth,
+        float scale,
+        Memory<float> output)
+    {
+        // Runs of tokens short enough to spread and long enough to find the history in L2 again.
+        const int Run = 8;
+        int queryWidth = queryHeads * headDim;
+        int sets = queryHeads / StepAttention.Heads;
+        int runs = (tokenCount + Run - 1) / Run;
+        Parallelism.For(sets * runs, index =>
+        {
+            int head = index % sets * StepAttention.Heads;
+            int first = index / sets * Run;
+            int shared = head / groups * headDim;
+            fixed (float* q = queries.Span[(head * headDim)..], o = output.Span[(head * headDim)..])
+            fixed (float* k = keys.Span[shared..], v = values.Span[shared..])
+            {
+                for (int token = first; token < Math.Min(tokenCount, first + Run); token++)
+                {
+                    long at = (long)token * queryWidth;
+                    StepAttention.Run(q + at, k, v, keyValueWidth, pastLength + token + 1, headDim, scale, o + at);
                 }
             }
         });

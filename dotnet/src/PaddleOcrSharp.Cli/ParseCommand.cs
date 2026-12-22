@@ -194,6 +194,7 @@ public static class ParseCommand
             {
                 MaxNewTokens = command.GetInt("max-new-tokens", GenerationOptions.Default.MaxNewTokens),
                 StopOnRepetition = command.GetBool("stop-on-repetition", true),
+                Speculate = command.GetBool("speculate", true),
             },
             PixelBudgets = new BlockPixelBudgets
             {

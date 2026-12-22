@@ -73,6 +73,9 @@ public static class Help
                                       Stop a block once its output has fallen into a verbatim
                                       cycle (default: true). The tokens this skips are the ones
                                       the repetition truncator discards anyway.
+              --speculate <bool>      Let a 4-bit copy of the decoder propose tokens for the model to
+                                      check, once a block decodes on its own (default: true). The
+                                      output is the same; it needs AMX and 190 MB.
               --profile               Print per-block tokens, timings and allocations, and the
                                       per-stage cost of everything outside the model call
               --layout-profile        Also print the layout graph's per-operator cost

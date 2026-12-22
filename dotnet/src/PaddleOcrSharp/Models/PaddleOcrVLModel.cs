@@ -16,6 +16,7 @@ public sealed class PaddleOcrVLModel : IDisposable
 {
     private readonly WeightStore _weights;
     private readonly bool _ownsWeights;
+    private readonly SpeculativeDecoder? _speculative;
 
     private PaddleOcrVLModel(
         WeightStore weights,
@@ -29,6 +30,7 @@ public sealed class PaddleOcrVLModel : IDisposable
         Tokenizer = tokenizer;
         Vision = new VisionTower(weights, configuration.Vision, configuration.Language.HiddenSize);
         Decoder = new ErnieDecoder(weights, configuration.Language);
+        _speculative = Decoder.CanDraft ? new SpeculativeDecoder(Decoder) : null;
     }
 
     /// <summary>Model hyper-parameters.</summary>
@@ -259,7 +261,7 @@ public sealed class PaddleOcrVLModel : IDisposable
         // One reusable slot: `Embed([token], ...)` would allocate a fresh array per token.
         Span<int> one = stackalloc int[1];
 
-        for (int i = 0; i < options.MaxNewTokens; i++)
+        for (int alone = 0; options.MaxNewTokens > 0;)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -281,9 +283,23 @@ public sealed class PaddleOcrVLModel : IDisposable
                 break;
             }
 
-            if (i == options.MaxNewTokens - 1)
+            if (generated.Count >= options.MaxNewTokens)
             {
                 hitBudget = true;
+                break;
+            }
+
+            if (_speculative is not null && options.CanSpeculate && ++alone > SpeculativeDecoder.Patience)
+            {
+                SpeculativeDecoder.Outcome outcome = _speculative.Step(
+                    cache, generated, nextPosition + generated.Count - 1, logits.Memory, loop, options, config.EosTokenId);
+                if (outcome == SpeculativeDecoder.Outcome.Continue)
+                {
+                    continue;
+                }
+
+                stoppedEarly = outcome == SpeculativeDecoder.Outcome.Looping;
+                hitBudget = outcome == SpeculativeDecoder.Outcome.OutOfBudget;
                 break;
             }
 
@@ -292,7 +308,7 @@ public sealed class PaddleOcrVLModel : IDisposable
 
             // Generated tokens are pure text, so all three rope axes advance together from the
             // prompt's final position plus the delta `get_rope_index` returned.
-            PositionIds stepPosition = PositionIds.Sequential(1, nextPosition + i);
+            PositionIds stepPosition = PositionIds.Sequential(1, nextPosition + generated.Count - 1);
             Decoder.Forward(step.Memory, 1, stepPosition, cache, null, profile);
 
             long logitsStart = Stopwatch.GetTimestamp();
@@ -328,6 +344,9 @@ public sealed class PaddleOcrVLModel : IDisposable
         Tensor ImageEmbeddings,
         ImageGrid Grid,
         GenerationOptions Options);
+
+    /// <summary>Tokens the draft model proposed so far, and how many of them the decoder agreed with.</summary>
+    public (long Proposed, long Accepted) Speculation => _speculative is { } s ? (s.Proposed, s.Accepted) : default;
 
     /// <summary>
     /// Prefills every request, then decodes them together, one step for the whole batch.
@@ -431,7 +450,8 @@ public sealed class PaddleOcrVLModel : IDisposable
             var stepPositions = new int[count];
             var stepCaches = new KvCache[count];
 
-            for (int iteration = 0; ; iteration++)
+            int alone = 0;
+            while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -471,7 +491,7 @@ public sealed class PaddleOcrVLModel : IDisposable
 
                     tokens[0] = token;
                     Decoder.Embed(tokens, step.Span.Slice(live * width, width));
-                    stepPositions[live] = positions[i] + iteration;
+                    stepPositions[live] = positions[i] + results[i].Count - 1;
                     stepCaches[live] = caches[i];
                     order[live] = i;
                     steps[i]++;
@@ -481,6 +501,23 @@ public sealed class PaddleOcrVLModel : IDisposable
                 if (live == 0)
                 {
                     break;
+                }
+
+                // Alone, a sequence has nobody to share a pass over the weights with but itself.
+                alone = live == 1 ? alone + 1 : 0;
+                if (_speculative is not null && alone > SpeculativeDecoder.Patience && requests[order[0]].Options.CanSpeculate)
+                {
+                    int last = order[0];
+                    int before = results[last].Count;
+                    SpeculativeDecoder.Outcome outcome = _speculative.Step(
+                        caches[last], results[last], stepPositions[0],
+                        logits.Memory.Slice(last * config.VocabSize, config.VocabSize),
+                        detectors[last], requests[last].Options, config.EosTokenId);
+                    steps[last] += results[last].Count - before;
+                    active[last] = outcome == SpeculativeDecoder.Outcome.Continue;
+                    stoppedEarly[last] = outcome == SpeculativeDecoder.Outcome.Looping;
+                    hitBudget[last] = outcome == SpeculativeDecoder.Outcome.OutOfBudget;
+                    continue;
                 }
 
                 Decoder.ForwardBatch(step.Memory[..(live * width)], live, stepPositions, stepCaches);

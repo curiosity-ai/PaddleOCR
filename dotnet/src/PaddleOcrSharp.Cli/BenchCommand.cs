@@ -118,7 +118,7 @@ public static class BenchCommand
                 prompt,
                 imageEmbeddings,
                 preprocessed.Grid,
-                GenerationOptions.Default with { MaxNewTokens = tokens },
+                GenerationOptions.Default with { MaxNewTokens = tokens, Speculate = command.GetBool("speculate", true) },
                 out _,
                 stages);
             TimeSpan elapsed = clock.Elapsed;
@@ -136,6 +136,12 @@ public static class BenchCommand
             }
         }
 
+        if (model.Speculation is { Proposed: > 0 } speculation)
+        {
+            Console.WriteLine(
+                $"Speculation: {speculation.Accepted} of {speculation.Proposed} proposed tokens accepted "
+                + $"({100.0 * speculation.Accepted / speculation.Proposed:F0}%)");
+        }
     }
 
     /// <summary>Times the layout graph and reports which operators dominate it.</summary>
