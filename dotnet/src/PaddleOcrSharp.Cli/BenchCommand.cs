@@ -14,6 +14,11 @@ public static class BenchCommand
     /// <summary>Runs the <c>bench</c> verb.</summary>
     public static async Task<int> RunAsync(CommandLine command)
     {
+        if (command.Get("pages") is { } pages)
+        {
+            return await PagesBenchmark.RunAsync(command, pages).ConfigureAwait(false);
+        }
+
         int width = command.GetInt("width", 1024);
         int height = command.GetInt("height", 1024);
         int iterations = Math.Max(1, command.GetInt("iterations", 3));

@@ -45,6 +45,58 @@ public static class Attention
         int rowStride,
         StageProfile? profile = null)
     {
+        if (AttentionAmx.Available)
+        {
+            BidirectionalAmx(queries, keys, values, output, heads, tokens, headDim, scale, rowStride);
+            return;
+        }
+
+        BidirectionalVector(queries, keys, values, output, heads, tokens, headDim, scale, rowStride, profile);
+    }
+
+    // Apart from the method above for the usual reason: a method that contains a lambda allocates
+    // its display class on entry, whichever branch runs.
+    private static unsafe void BidirectionalAmx(
+        ReadOnlyMemory<float> queries,
+        ReadOnlyMemory<float> keys,
+        ReadOnlyMemory<float> values,
+        Memory<float> output,
+        int heads,
+        int tokens,
+        int headDim,
+        float scale,
+        int rowStride) => Parallelism.For(heads, head =>
+    {
+        using PooledBuffer packedKeys = TensorPool.Rent(AttentionAmx.KeyLength(tokens, headDim));
+        using PooledBuffer packedValues = TensorPool.Rent(AttentionAmx.ValueLength(tokens, headDim));
+        using PooledBuffer scratch = TensorPool.Rent(AttentionAmx.ScratchLength(tokens, headDim));
+        fixed (float* q = queries.Span[(head * tokens * headDim)..], k = keys.Span[(head * tokens * headDim)..])
+        fixed (float* v = values.Span[(head * tokens * rowStride)..], o = output.Span[(head * tokens * rowStride)..])
+        fixed (float* pk = packedKeys.Span, pv = packedValues.Span, ps = scratch.Span)
+        {
+            AttentionAmx.PackKeys(k, headDim, tokens, headDim, pk);
+            AttentionAmx.PackValues(v, rowStride, tokens, headDim, pv);
+            for (int start = 0; start < tokens; start += AttentionAmx.Rows)
+            {
+                AttentionAmx.Run(
+                    q + ((long)start * headDim), headDim, Math.Min(AttentionAmx.Rows, tokens - start), tokens, headDim,
+                    pk, pv, scale, visible: 0, o + ((long)start * rowStride), rowStride, ps);
+            }
+        }
+    });
+
+    private static void BidirectionalVector(
+        ReadOnlyMemory<float> queries,
+        ReadOnlyMemory<float> keys,
+        ReadOnlyMemory<float> values,
+        Memory<float> output,
+        int heads,
+        int tokens,
+        int headDim,
+        float scale,
+        int rowStride,
+        StageProfile? profile)
+    {
         // Wide enough that a block amortises the key and value traffic — every block streams the
         // whole of a head's keys and values, so the rows per block divide that traffic — and narrow
         // enough that the scores stay inside L2: 128 x 5120 floats is 2.5 MB at the largest page

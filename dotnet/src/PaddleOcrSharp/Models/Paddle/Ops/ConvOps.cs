@@ -104,6 +104,29 @@ internal static class ConvOps
 
         float[] weightArray = weight.Floats!;
 
+        if (AmxKernels.Available)
+        {
+            var shape = new ConvAmx.Shape(
+                inGroupChannels, inHeight, inWidth, outGroupChannels, kernelHeight, kernelWidth, outHeight, outWidth,
+                strides[0], strides[1], dilations[0], dilations[1], padTop, padLeft);
+            for (int image = 0; image < batch; image++)
+            {
+                for (int group = 0; group < groups; group++)
+                {
+                    ConvAmx.Run(
+                        input.Floats.AsMemory(
+                            ((image * inChannels) + (group * inGroupChannels)) * inHeight * inWidth,
+                            inGroupChannels * inHeight * inWidth),
+                        weightArray.AsMemory(group * outGroupChannels * patch, outGroupChannels * patch),
+                        result.Floats.AsMemory(
+                            ((image * outChannels) + (group * outGroupChannels)) * plane, outGroupChannels * plane),
+                        shape);
+                }
+            }
+
+            return result;
+        }
+
         // Rows per block, from the column budget: one row of columns is outWidth * patch floats.
         int rowBytes = outWidth * patch * sizeof(float);
         int blockRows = Math.Clamp(ColumnBudgetBytes / Math.Max(1, rowBytes), 1, outHeight);

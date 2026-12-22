@@ -549,7 +549,6 @@ public sealed class ErnieDecoder
         int headDim,
         Memory<float> output)
     {
-        int queryWidth = queryHeads * headDim;
         int keyValueWidth = keyValueHeads * headDim;
         int visible = pastLength + tokenCount;
         float scale = _config.AttentionScale;
@@ -559,6 +558,93 @@ public sealed class ErnieDecoder
         ReadOnlyMemory<float> keyMemory = cache.KeyWindow(layer, visible);
         ReadOnlyMemory<float> valueMemory = cache.ValueWindow(layer, visible);
 
+        // Packing the keys and values pays once a prompt's worth of queries reads them.
+        if (AttentionAmx.Available && tokenCount >= AttentionAmx.Rows)
+        {
+            CausalAttentionAmx(
+                queries, keyMemory, valueMemory, pastLength, tokenCount, queryHeads, keyValueHeads, groups, headDim, scale, output);
+            return;
+        }
+
+        CausalAttentionVector(
+            queries, keyMemory, valueMemory, pastLength, tokenCount, queryHeads, groups, headDim, keyValueWidth, scale, output);
+    }
+
+    // Both apart from the method above because a method that contains a lambda allocates its
+    // display class on entry, whichever branch runs.
+    private static unsafe void CausalAttentionAmx(
+        ReadOnlyMemory<float> queries,
+        ReadOnlyMemory<float> keys,
+        ReadOnlyMemory<float> values,
+        int pastLength,
+        int tokenCount,
+        int queryHeads,
+        int keyValueHeads,
+        int groups,
+        int headDim,
+        float scale,
+        Memory<float> output)
+    {
+        int visible = pastLength + tokenCount;
+        int keyValueWidth = keyValueHeads * headDim;
+        int queryWidth = queryHeads * headDim;
+        int keyLength = AttentionAmx.KeyLength(visible, headDim);
+        int valueLength = AttentionAmx.ValueLength(visible, headDim);
+        using PooledBuffer packedKeys = TensorPool.Rent(keyLength * keyValueHeads);
+        using PooledBuffer packedValues = TensorPool.Rent(valueLength * keyValueHeads);
+        Memory<float> packedKeyMemory = packedKeys.Memory, packedValueMemory = packedValues.Memory;
+
+        Parallelism.For(keyValueHeads * 2, index =>
+        {
+            int head = index >> 1;
+            bool isKey = (index & 1) == 0;
+            fixed (float* source = (isKey ? keys : values).Span[(head * headDim)..])
+            fixed (float* target = (isKey
+                ? packedKeyMemory.Slice(head * keyLength, keyLength)
+                : packedValueMemory.Slice(head * valueLength, valueLength)).Span)
+            {
+                if (isKey)
+                {
+                    AttentionAmx.PackKeys(source, keyValueWidth, visible, headDim, target);
+                }
+                else
+                {
+                    AttentionAmx.PackValues(source, keyValueWidth, visible, headDim, target);
+                }
+            }
+        });
+
+        Parallelism.For(queryHeads, head =>
+        {
+            int shared = head / groups;
+            using PooledBuffer scratch = TensorPool.Rent(AttentionAmx.ScratchLength(visible, headDim));
+            fixed (float* q = queries.Span[(head * headDim)..], o = output.Span[(head * headDim)..], ps = scratch.Span)
+            fixed (float* pk = packedKeyMemory.Span[(shared * keyLength)..], pv = packedValueMemory.Span[(shared * valueLength)..])
+            {
+                for (int start = 0; start < tokenCount; start += AttentionAmx.Rows)
+                {
+                    AttentionAmx.Run(
+                        q + ((long)start * queryWidth), queryWidth, Math.Min(AttentionAmx.Rows, tokenCount - start), visible,
+                        headDim, pk, pv, scale, pastLength + start + 1, o + ((long)start * queryWidth), queryWidth, ps);
+                }
+            }
+        });
+    }
+
+    private static void CausalAttentionVector(
+        ReadOnlyMemory<float> queries,
+        ReadOnlyMemory<float> keyMemory,
+        ReadOnlyMemory<float> valueMemory,
+        int pastLength,
+        int tokenCount,
+        int queryHeads,
+        int groups,
+        int headDim,
+        int keyValueWidth,
+        float scale,
+        Memory<float> output)
+    {
+        int queryWidth = queryHeads * headDim;
         Parallelism.For(
             queryHeads * tokenCount,
             index =>

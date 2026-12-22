@@ -57,6 +57,9 @@ public readonly struct WeightMatrix
     /// </summary>
     internal bool ComputeInt8 { get; }
 
+    /// <summary>The stored bfloat16s, row after row.</summary>
+    internal ReadOnlySpan<ushort> BFloat16Values => MemoryMarshal.Cast<byte, ushort>(_bytes.Span);
+
     /// <summary>The int8 values of an <see cref="DType.Int8"/> matrix, row-major.</summary>
     internal ReadOnlySpan<byte> Int8Values => _bytes.Span;
 

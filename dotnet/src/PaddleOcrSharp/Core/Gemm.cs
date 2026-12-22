@@ -102,6 +102,13 @@ public static class Gemm
             return;
         }
 
+        // The tiles take bfloat16 weights at any row count: they are read where they lie.
+        if (GemmAmx.Applies(weight))
+        {
+            GemmAmx.LinearMany(x, rows, inner, [new LinearPart(weight, bias, y)]);
+            return;
+        }
+
         // Many rows go to the outer-product form, which has no final lane reductions and so runs
         // the same arithmetic faster; it is not bit-identical to the dot form below, see GemmOuter.
         if (GemmOuter.Applies(rows))
@@ -205,6 +212,12 @@ public static class Gemm
         if (GemmInt8.AppliesToAll(rows, parts))
         {
             GemmInt8.LinearMany(x, rows, inner, parts);
+            return;
+        }
+
+        if (GemmAmx.AppliesToAll(parts))
+        {
+            GemmAmx.LinearMany(x, rows, inner, parts);
             return;
         }
 
