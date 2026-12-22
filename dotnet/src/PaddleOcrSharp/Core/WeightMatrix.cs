@@ -19,6 +19,7 @@ public readonly struct WeightMatrix
     private readonly ReadOnlyMemory<byte> _bytes;
     private readonly ReadOnlyMemory<float> _scales;
     private readonly Int8Companion? _companion;
+    private readonly AmxWeightTiles? _tiles;
 
     /// <summary>What an int8 matrix needs besides its values and scales, computed once and shared by copies.</summary>
     private sealed class Int8Companion
@@ -35,8 +36,10 @@ public readonly struct WeightMatrix
         ReadOnlyMemory<float> scales = default,
         int groupSize = 0,
         bool computeInt8 = false,
-        Int8Companion? companion = null)
+        Int8Companion? companion = null,
+        AmxWeightTiles? tiles = null)
     {
+        _tiles = tiles;
         FromCheckpoint = fromCheckpoint;
         ComputeInt8 = computeInt8;
         _companion = companion;
@@ -56,6 +59,17 @@ public readonly struct WeightMatrix
     /// dot-product instruction; see <see cref="GemmInt8"/>. Set by the weight store, never by the file.
     /// </summary>
     internal bool ComputeInt8 { get; }
+
+    /// <summary>The same weights cut into AMX tiles, when <see cref="WithTiles"/> asked for them.</summary>
+    internal AmxWeightTiles? Tiles => _tiles;
+
+    /// <summary>
+    /// This matrix with a copy in tile order, for weights that are streamed from memory; the matrix
+    /// itself where AMX is not used.
+    /// </summary>
+    internal WeightMatrix WithTiles() => GemmAmx.Applies(this)
+        ? new(_bytes, Dtype, Rows, Cols, FromCheckpoint, _scales, GroupSize, ComputeInt8, _companion, new AmxWeightTiles(this))
+        : this;
 
     /// <summary>The stored bfloat16s, row after row.</summary>
     internal ReadOnlySpan<ushort> BFloat16Values => MemoryMarshal.Cast<byte, ushort>(_bytes.Span);

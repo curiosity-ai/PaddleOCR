@@ -30,18 +30,29 @@ internal static unsafe class GemmAmx
     /// <summary>Activation rows in one packed group.</summary>
     private const int GroupRows = 16;
 
+    /// <summary>How far ahead of itself a decode step prefetches weights that are in tile order.</summary>
+    private const int PrefetchTiles = 4;
+
     /// <summary>Packed activations swept per pass over an item's weights, so that they stay in L2.</summary>
     internal const int ActivationBytes = 640 * 1024;
 
     /// <summary>Whether a product takes this path.</summary>
     internal static bool Applies(WeightMatrix weight) => AmxKernels.Available && weight.Dtype == DType.BFloat16;
 
+    /// <summary>
+    /// Whether a product of this many rows goes to the tiles. A single row does not: it reads every
+    /// weight once and is bound by memory, which the vector kernel already streams at the machine's
+    /// ceiling (41 GB/s against 31 through tile loads). From two rows on, the tiles do the
+    /// further rows for nothing.
+    /// </summary>
+    internal static bool Applies(int rows, WeightMatrix weight) => rows > 1 && Applies(weight);
+
     /// <summary>Whether every one of a set of products does.</summary>
-    internal static bool AppliesToAll(Gemm.LinearPart[] parts)
+    internal static bool AppliesToAll(int rows, Gemm.LinearPart[] parts)
     {
         foreach (Gemm.LinearPart part in parts)
         {
-            if (!Applies(part.Weight))
+            if (!Applies(rows, part.Weight))
             {
                 return false;
             }
@@ -69,6 +80,8 @@ internal static unsafe class GemmAmx
         long blocks = 0;
         foreach (Gemm.LinearPart part in parts)
         {
+            // Here rather than from the workers below, which would each wait for the first to finish.
+            part.Weight.Tiles?.Build();
             blocks += (part.Cols + BlockCols - 1) / BlockCols;
         }
 
@@ -208,7 +221,8 @@ internal static unsafe class GemmAmx
 
         // A last block of fewer than thirty-two weight rows is completed with zeros.
         int partial = (start + count) % BlockCols;
-        bool pad = partial != 0;
+        AmxWeightTiles? tiles = part.Weight.Tiles;
+        bool pad = partial != 0 && tiles is null;
         using PooledBuffer padded = pad ? TensorPool.Rent(BlockCols * (inner + 1) / 2) : default;
         if (pad)
         {
@@ -227,7 +241,7 @@ internal static unsafe class GemmAmx
                 {
                     int live = Math.Min(BlockCols, cols - block);
                     byte* a = live == BlockCols ? (byte*)pw + (block * rowBytes) : (byte*)pr;
-                    if (remainder != 0)
+                    if (remainder != 0 && tiles is null)
                     {
                         for (int r = 0; r < BlockCols; r++)
                         {
@@ -254,6 +268,17 @@ internal static unsafe class GemmAmx
                         // rows at a time, which is more streams than the prefetcher follows.
                         Prefetch = groups == 1 && block + (2 * BlockCols) <= cols ? BlockCols * rowBytes : 0,
                     };
+                    if (tiles is not null)
+                    {
+                        args.A0 = tiles.Block(block / BlockCols);
+                        args.A1 = args.A0 + AmxKernels.TileBytes;
+                        args.AStride = 64;
+                        args.AStep = 2 * AmxKernels.TileBytes;
+                        args.Steps = tiles.Steps;
+                        args.Tail = null;
+                        args.Prefetch = groups == 1 ? PrefetchTiles * AmxKernels.TileBytes : 0;
+                    }
+
                     AmxKernels.Bf16(ref args, bandGroups, split);
 
                     int row = firstGroup * GroupRows;

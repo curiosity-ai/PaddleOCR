@@ -102,8 +102,8 @@ public static class Gemm
             return;
         }
 
-        // The tiles take bfloat16 weights at any row count: they are read where they lie.
-        if (GemmAmx.Applies(weight))
+        // The tiles take bfloat16 weights from two rows up.
+        if (GemmAmx.Applies(rows, weight))
         {
             GemmAmx.LinearMany(x, rows, inner, [new LinearPart(weight, bias, y)]);
             return;
@@ -215,7 +215,7 @@ public static class Gemm
             return;
         }
 
-        if (GemmAmx.AppliesToAll(parts))
+        if (GemmAmx.AppliesToAll(rows, parts))
         {
             GemmAmx.LinearMany(x, rows, inner, parts);
             return;

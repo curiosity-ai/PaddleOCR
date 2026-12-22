@@ -46,6 +46,9 @@ internal static unsafe partial class AmxKernels
         internal long CStride;
         internal long Accumulate;
         internal long Prefetch;
+
+        /// <summary>Bytes from one step of A to the next; zero, the default, is taken as 64.</summary>
+        internal long AStep;
     }
 
     /// <summary>Bytes in a tile: sixteen rows of sixty-four.</summary>
@@ -81,6 +84,7 @@ internal static unsafe partial class AmxKernels
     internal static void Bf16(ref Args args, int groups, bool split)
     {
         args.Config = Configuration;
+        args.AStep = args.AStep == 0 ? 64 : args.AStep;
         fixed (Args* a = &args)
         {
             if (groups >= 2)
@@ -101,6 +105,7 @@ internal static unsafe partial class AmxKernels
     internal static void Int8(ref Args args, int groups)
     {
         args.Config = Configuration;
+        args.AStep = args.AStep == 0 ? 64 : args.AStep;
         fixed (Args* a = &args)
         {
             if (groups >= 2)

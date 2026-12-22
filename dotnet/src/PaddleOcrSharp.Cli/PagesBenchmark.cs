@@ -63,6 +63,7 @@ public static class PagesBenchmark
             modelDirectory, layoutDirectory, quantization: ModelLocator.QuantizationFrom(command));
 
         int rounds = Math.Max(1, command.GetInt("rounds", 3));
+        int warmupPages = Math.Clamp(command.GetInt("warmup-pages", files.Length), 1, files.Length);
         var samples = new List<PageSample>[files.Length];
         var outputs = new string[files.Length];
         var images = new RgbImage[files.Length];
@@ -78,7 +79,7 @@ public static class PagesBenchmark
         for (int round = -1; round < rounds; round++)
         {
             double total = 0;
-            for (int i = 0; i < files.Length; i++)
+            for (int i = 0; i < (round < 0 ? warmupPages : files.Length); i++)
             {
                 (PageSample sample, string markdown) = ParseOne(parser, images[i], options);
                 total += sample.Seconds;

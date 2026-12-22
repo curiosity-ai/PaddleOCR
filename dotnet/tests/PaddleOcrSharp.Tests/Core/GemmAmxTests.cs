@@ -53,6 +53,12 @@ public class GemmAmxTests
         GemmAmx.LinearMany(
             x, rows, inner, [new Gemm.LinearPart(weight, bias, y), new Gemm.LinearPart(weight, default, plain)]);
 
+        // Weights copied into tile order are the same arithmetic in the same order.
+        float[] tiled = new float[(rows * cols) + 16];
+        tiled.AsSpan(rows * cols).Fill(42f);
+        GemmAmx.LinearMany(x, rows, inner, [new Gemm.LinearPart(weight.WithTiles(), bias, tiled)]);
+        Assert.Equal(y, tiled);
+
         for (int m = 0; m < rows; m++)
         {
             for (int n = 0; n < cols; n++)

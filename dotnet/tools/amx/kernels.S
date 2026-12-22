@@ -3,7 +3,7 @@
 #
 # C[32 rows][16 * groups] (+)= A[32 rows][K] * B, where
 #   A  row-major, 32 rows `aStride` bytes apart, 64 bytes of each row per step
-#      (32 bfloat16 or 64 int8), read where it lies;
+#      (32 bfloat16 or 64 int8), read where it lies, or already cut into tiles (stride 64, `aStep` 2 KiB);
 #   B  packed in groups of 16 columns: per step a 1 KiB tile whose row j holds, for each of the 16
 #      columns, the j-th 4 bytes of that step (2 bfloat16 or 4 int8). The "split" kernels expect two
 #      tiles a step, whose products with the same A tile are both accumulated: a value held as the
@@ -25,6 +25,7 @@
         .set CSTRIDE, 88
         .set ACCUMULATE, 96     # nonzero adds to what C holds
         .set PREFETCH, 104      # bytes ahead of A to prefetch (2x1 kernels only)
+        .set ASTEP, 112         # bytes from one step of A to the next: 64 where a row is contiguous
 
         .macro product op, c, a, b
         \op     %\b, %\a, %\c
@@ -82,8 +83,8 @@
 4:      tileloadd (%rax,%r8), %tmm4
         tileloadd (%rcx,%r8), %tmm5
         step22  \op, \split
-        add     $64, %rax
-        add     $64, %rcx
+        add     ASTEP(%rdi), %rax
+        add     ASTEP(%rdi), %rcx
         add     BSTEP(%rdi), %r9
         add     BSTEP(%rdi), %r10
         dec     %r11
@@ -173,8 +174,8 @@
 7:      tileloadd (%rax,%r8), %tmm4
         tileloadd (%rcx,%r8), %tmm5
         step21  \op, \split
-        add     $64, %rax
-        add     $64, %rcx
+        add     ASTEP(%rdi), %rax
+        add     ASTEP(%rdi), %rcx
         add     BSTEP(%rdi), %r9
         dec     %r11
         jnz     4b

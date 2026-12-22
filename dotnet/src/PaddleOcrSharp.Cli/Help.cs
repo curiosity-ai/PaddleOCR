@@ -108,7 +108,8 @@ public static class Help
                                          Takes the parse options too. --only <a,b> filters by name,
                                          --output-dir writes the markdown, --results <json> records
                                          the run and its machine, --compare <json> prints an earlier
-                                         run's beside this one's.
+                                         run's beside this one's, --warmup-pages <n> shortens the
+                                         untimed first pass (default: every page).
               --gemm true                Sweep the GEMM shapes the model issues
               --calibrate false          Skip the machine measurement that heads the run
               --calibrate-seconds <f>    Time to spend measuring the machine (default: 4)
