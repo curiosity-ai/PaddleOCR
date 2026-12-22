@@ -937,7 +937,7 @@ under sixty would take a materially better GEMM, not another pass over this pipe
 A synthetic A4 page (title, three paragraphs, a 7x4 table; `tools/dpi_study/`) parses to byte-identical
 markdown at every resolution from 40 to 400 dpi and falls apart below 35, so 100 and 150 dpi are the
 cheapest settings that still read it. Those two pages were profiled and tuned; what follows is the
-record. Machine: 4 cores, Xeon with AVX-512 (`avx512_fp16`, AMX present but unreachable from .NET).
+record. Machine: 4 cores, Xeon with AVX-512 (`avx512_fp16`, AMX present but not exposed by .NET; see "Twice as fast at 100 dpi").
 Whole process, cold, interleaved base against final, three runs each, best of three with the spread:
 
 | Page | before | after | | vision | prefill | decode | layout |
@@ -952,7 +952,8 @@ arena filling cold) and so is peak RSS (2.77 against 2.79 GiB). `--block-concurr
 `--max-parallelism 2` and `1` all keep identical output and are faster too (29.3 -> 20.5, 44.6 -> 33.1,
 77.4 -> 59.5 s at 100 dpi).
 
-**The ceilings first, because the calibration in `bench` is not to be trusted on this machine.** Its
+**The ceilings first, because the calibration in `bench` was not to be trusted.** (Since fixed:
+`GC.KeepAlive(float)` let the JIT delete the loop it timed. It now agrees with `tools/ceilings`.) Its
 FMA figure came out at 988 GFLOP/s for one thread (and 1397 after a "fix" that was reverted): about
 4.4x the 224 GFLOP/s an independent twelve-chain `a = a*m + c` loop sustains, which scales linearly to
 874 over four threads. The same loop as `bench` writes it ran at 47 GFLOP/s in a separate process and
@@ -1111,6 +1112,70 @@ buffers faulted in). The dot-form tile is capped at 137 GFLOP/s a thread by some
 VM cannot name: removing its sixteen lane reductions gives 155, a 64-bit loop index and a 2x unroll
 give 138, taller tiles (6x4, 8x2) the same.
 
+### Twice as fast at 100 dpi: AMX, huge pages and a draft model
+
+Measured with `bench --pages tools/page_bench/pages`: twelve synthetic scanned pages at 100 dpi (text, two
+columns, ruled and unruled tables, formulas, lists, a poor scan), 133 blocks, 88,508 patches, 4,308 tokens.
+The old library and the new one ran under the same harness, interleaved, three pairs, warm. Machine: 4 cores,
+Xeon @ 2.30 GHz with AMX; 222 GF/s of FMA a thread, 878 over four, 15 / 38 GB/s of DRAM read (one / all).
+
+| | layout | vision | prefill | decode | 12 pages (three runs) |
+| --- | --- | --- | --- | --- | --- |
+| before | 24.8 s | 265.2 s | 51.1 s | 55.8 s | 405.1 / 396.9 / 437.8 s |
+| after | 19.0 s | 98.0 s | 17.0 s | 29.3 s | 163.4 / 172.7 / 180.2 s |
+
+(The stage columns are each side's best run.) **2.43x best against best, 2.30-2.48x pair by pair; the slowest page gains 2.12x, the best 2.62x. The
+markdown is byte-identical on all twelve pages in all six runs.** The host was busy (jitter up to 20%), which is why it
+is pairs that are quoted. Peak RSS on one page goes 2.9 -> 3.9 GB: the decoder's weights in tile order
+(720 MB) and in four bits (190 MB).
+
+**1. AMX, which .NET does not expose.** `tools/amx/kernels.S` is assembled into a byte array
+(`Core/AmxKernels.Code.cs`; `generate.sh` rewrites it), mapped, made executable and called through a function
+pointer; Linux has to be asked for the tile state first (`arch_prctl`). One thread sustains about 3,100
+GFLOP/s of bf16 products against 222 of float32 FMA, though four threads reach only 5,300. The weights
+are already bf16. An activation is held as **two** bf16s, the nearest and the remainder, and both are
+multiplied: 16 bits of significand or more, so the result is float32 to within its own rounding
+(`GemmAmxTests` pins every shape against float64). `PADDLEOCR_SHARP_AMX=bf16` drops the remainder, which is
+what bf16 inference on a GPU does: the tower is another 24% faster, and the twelve pages were still
+byte-identical; it is off because upstream runs float32 on a CPU. `PADDLEOCR_SHARP_AMX=off` is the path every
+other machine takes. The GEMMs, both attentions (`AttentionAmx`) and the layout convolutions (`ConvAmx`) use
+the tiles. **Linux x64 only, on Sapphire Rapids or later**: Windows has another calling convention and another
+way to ask, and nothing here was tried there.
+
+**2. A single row does not belong on the tiles.** It is bound by memory, and the vector kernel already
+streams weights at 41 GB/s where tile loads reached 31. The first AMX build was 34% *slower* at decode for
+that reason. From two rows up the tiles do the further rows for nothing, given weights in tile order
+(`AmxWeightTiles`): row-major, a tile is sixteen pages.
+
+**3. Speculative decoding** (`SpeculativeDecoder`, `--speculate`). A page's last block, usually its table,
+decodes alone, and then nothing shares its pass over 721 MB of weights. A copy of the decoder in plain
+round-to-nearest four bits proposes up to twelve tokens, reading a quarter of the bytes for each, and the model checks
+them all in one multi-row pass, whose rows are nearly free (item 2). What is kept is what the model itself chooses, so
+**the output is the model's greedy decode**; the four-bit weights that "Quantization" below rejects for recognising a
+page are fine for guessing one. On a table of figures all of 1,020 proposals were accepted, and 400 tokens went
+10.2 -> 5.6 s. `SpeculativeDecodeTests` uses prompts without an image, where the guesses are often wrong.
+
+**4. Huge pages.** The distribution's default is `madvise`, and the runtime never asks. `TensorPool` now does for
+buffers of 4 MB and up: the tower's median went 826 -> 737 ms, best of three 739 -> 665.
+
+**5. Scalar code nobody had profiled.** Layer norm, RMS norm and the rotary embedding were scalar loops, and
+the residuals, the copies before each norm and SiLU's product ran on one core. Tower -13%, prefill -20%. And a decode
+step read each layer's cache once per query head; `StepAttention` reads it once per four.
+
+**The floor on a block's pixels is the next lever, and it is a quality setting.** At 100 dpi most blocks are
+enlarged to `min_pixels = 112,896`: 665 patches on average, whatever they say. Accuracy is against the printed text:
+
+| `--min-pixels` | patches | 12 pages | text errors | cells | formula errors | without AMX |
+| --- | --- | --- | --- | --- | --- | --- |
+| 112,896 (upstream, default) | 88,508 | 163-180 s | 14 / 11,723 | 219 / 219 | 9 / 595 | |
+| 56,448 | 48,932 | 109 s | 14 | 219 | 9 | 245 s |
+| 28,224 | 27,928 | | 17 | 219 | 9 | 200 s |
+
+One run each, same sitting as the table above. Half the floor changed only the spelling of two formulas (`m_{0}` / `m_0`).
+It is not the default because twelve clean synthetic pages are not a corpus, and `nougat_010` lost a percent at 28,224. On a
+machine without AMX it is also the only large gain here: at the defaults, pages 02 and 05 with
+`PADDLEOCR_SHARP_AMX=off` took 56.6 / 60.1 s against 57.4 / 63.9 s before (two interleaved pairs), inside the noise.
+
 ### Quantization: what int8 buys, what it costs, and the one flag
 
 Behind `--quantization none|int8-compute` (`WeightQuantization` in the library; the environment
@@ -1212,7 +1277,8 @@ AMX in `/proc/cpuinfo`) shows **one new class and one new nested class**:
 | `Avx512Bmm` — bit matrix multiply | no | none |
 | `System.Numerics.BFloat16` | n/a | scalar conversions only; no vector operations |
 
-Still not exposed, though the CPU has them: **AMX** (no type in either runtime), **AVX-512 BF16**
+Still not exposed, though the CPU has them: **AMX** (no type in either runtime; reached with our own
+machine code, see "Twice as fast at 100 dpi"), **AVX-512 BF16**
 (`vdpbf16ps`) and **AVX-512 FP16** (reachable only through `Avx10v1`, which this CPU lacks).
 `AvxVnniInt8` / `AvxVnniInt16` exist in both and are unsupported here; they would remove the
 unsigned shift the int8 path applies to its activations, on a CPU that has them.
@@ -1480,6 +1546,15 @@ comment, and the two cold-start answers that did not work — and the generalise
   isolated tile over-promised for the second time (the outer-product tile was 19% in isolation and 10%
   in place; this one 40% and under 5%): a tile measured with its operands in L1 says what the
   instruction can do, not what the product around it does.
+
+- **Cutting the AMX reduction so a block of weights stays in L1.** A block is 74 KB at the tower's width, so both
+  operands stream from L2, and chunks of 8, 12 or 16 steps should have halved that. Slower on nearly every
+  shape over three interleaved rounds (tower MLP 1125-1213 GFLOP/s whole, 924-1190 chunked): accumulating
+  through memory costs more than it saves.
+- **The vision tower's weights in tile order**, as the decoder's are. 707/802/773 ms against 792/746/796 over three
+  interleaved rounds, for 800 MB: not established. A page of patches reuses each block of weights from L2.
+- **Single-row decode steps on the tiles.** 7.8 s against 6.4 s for 250 tokens, even with the weights in tile order
+  and a prefetch.
 
 ### Traps that make a SIMD microbenchmark lie
 

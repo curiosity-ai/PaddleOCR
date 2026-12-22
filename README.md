@@ -184,6 +184,16 @@ The markdown is byte-identical on all three, so this is the same work done in le
 than less work. `--block-concurrency 4` takes the total to about 59 s by recognising blocks in
 parallel too, at the cost of holding several blocks' activations at once; it is not the default.
 
+That table predates the AMX kernels. On a Linux x64 processor with AMX (Sapphire Rapids or later) the port is now
+another 2.4x faster than it was: twelve synthetic 100-dpi pages of text, tables and formulas went from
+396.9 s to 163.4 s on four cores (best of three interleaved runs), with byte-identical markdown, for about
+1 GB more memory. On other machines the speed at the defaults is about what it was.
+
+`paddleocr-sharp bench --pages <directory>` measures this on your own machine and pages: it prints the processor's
+features, arithmetic rate and memory bandwidth, warms up, and then times each page. `--results` saves a
+run and `--compare` sets a later one against it. See
+[`dotnet/tools/page_bench/README.md`](dotnet/tools/page_bench/README.md).
+
 `paddleocr-sharp bench` measures the machine before it loads anything — the FMA rate at each
 vector width, at one thread and at all of them, and the read bandwidth at each level of the
 hierarchy — because stage times from a shared host are not comparable between runs without it.

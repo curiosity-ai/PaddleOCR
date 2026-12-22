@@ -1,0 +1,251 @@
+{
+  "Machine": {
+    "Vector512SingleThread": 206.57247628309344,
+    "Vector256SingleThread": 106.54349784987613,
+    "VectorAllThreads": 646.4057739761573,
+    "FmaJitter": 0.2292265818570175,
+    "L1ReadBandwidth": 192.87498470983405,
+    "L2ReadBandwidth": 128.30039858579988,
+    "L3ReadBandwidth": 29.89412594342671,
+    "DramReadBandwidth": 15.414859544855608,
+    "DramReadBandwidthAllThreads": 41.65619263703003,
+    "Threads": 4,
+    "VectorWidth": 512,
+    "WidestUsableBits": 512,
+    "Processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "Features": [
+      "avx2",
+      "fma",
+      "avx512f",
+      "avx512bw",
+      "avx512vbmi",
+      "avx-vnni",
+      "avx512-fp16*",
+      "amx-tile*",
+      "amx-int8*",
+      "amx-bf16*",
+      "avx512-bf16*"
+    ],
+    "EstimatedClockGhz": 3.329484307808629,
+    "FmaPorts": 2,
+    "ThreadScaling": 3.129196036214924
+  },
+  "Pages": [
+    {
+      "Name": "01_letter",
+      "Best": {
+        "Seconds": 22.9032933,
+        "Layout": 2.0453859,
+        "Vision": 16.011591199999998,
+        "Prefill": 3.0977273000000003,
+        "Decode": 1.7459003,
+        "Blocks": 8,
+        "Patches": 5256,
+        "Tokens": 181,
+        "AllocatedMiB": 88.74861145019531
+      },
+      "Samples": [
+        22.9032933
+      ],
+      "Output": "12e0aae788b4"
+    },
+    {
+      "Name": "02_book",
+      "Best": {
+        "Seconds": 25.8109875,
+        "Layout": 1.9020188,
+        "Vision": 17.623606400000003,
+        "Prefill": 3.0949531000000006,
+        "Decode": 3.1852375,
+        "Blocks": 9,
+        "Patches": 5840,
+        "Tokens": 429,
+        "AllocatedMiB": 111.39763641357422
+      },
+      "Samples": [
+        25.8109875
+      ],
+      "Output": "832991fee72f"
+    },
+    {
+      "Name": "03_two_column",
+      "Best": {
+        "Seconds": 50.8546036,
+        "Layout": 2.0355485,
+        "Vision": 36.678876499999994,
+        "Prefill": 7.173616300000001,
+        "Decode": 4.9581374,
+        "Blocks": 17,
+        "Patches": 11160,
+        "Tokens": 597,
+        "AllocatedMiB": 257.28546142578125
+      },
+      "Samples": [
+        50.8546036
+      ],
+      "Output": "0712f2016fe9"
+    },
+    {
+      "Name": "04_ruled_table",
+      "Best": {
+        "Seconds": 26.5781322,
+        "Layout": 2.3969197,
+        "Vision": 12.448682999999999,
+        "Prefill": 2.3020954000000002,
+        "Decode": 9.3983189,
+        "Blocks": 5,
+        "Patches": 3872,
+        "Tokens": 467,
+        "AllocatedMiB": 95.3344497680664
+      },
+      "Samples": [
+        26.5781322
+      ],
+      "Output": "4518bafba867"
+    },
+    {
+      "Name": "05_financial",
+      "Best": {
+        "Seconds": 32.6968575,
+        "Layout": 2.2207505,
+        "Vision": 12.424757099999999,
+        "Prefill": 2.2982584,
+        "Decode": 15.7481032,
+        "Blocks": 4,
+        "Patches": 3788,
+        "Tokens": 619,
+        "AllocatedMiB": 95.50589752197266
+      },
+      "Samples": [
+        32.6968575
+      ],
+      "Output": "f9a29a987dd8"
+    },
+    {
+      "Name": "06_math_text",
+      "Best": {
+        "Seconds": 37.1759482,
+        "Layout": 1.9351011,
+        "Vision": 27.5713352,
+        "Prefill": 4.993804,
+        "Decode": 2.6690142,
+        "Blocks": 13,
+        "Patches": 8456,
+        "Tokens": 288,
+        "AllocatedMiB": 207.66861724853516
+      },
+      "Samples": [
+        37.1759482
+      ],
+      "Output": "39651beee71e"
+    },
+    {
+      "Name": "07_derivation",
+      "Best": {
+        "Seconds": 33.4396967,
+        "Layout": 2.0769102,
+        "Vision": 24.9868613,
+        "Prefill": 4.352128999999999,
+        "Decode": 2.0198407000000005,
+        "Blocks": 13,
+        "Patches": 8404,
+        "Tokens": 245,
+        "AllocatedMiB": 199.87303924560547
+      },
+      "Samples": [
+        33.4396967
+      ],
+      "Output": "bde68ed59696"
+    },
+    {
+      "Name": "08_mixed_paper",
+      "Best": {
+        "Seconds": 36.8669531,
+        "Layout": 1.9880538,
+        "Vision": 26.170276500000003,
+        "Prefill": 4.8425773,
+        "Decode": 3.8607750000000003,
+        "Blocks": 14,
+        "Patches": 8784,
+        "Tokens": 377,
+        "AllocatedMiB": 224.50494384765625
+      },
+      "Samples": [
+        36.8669531
+      ],
+      "Output": "8b95ef94f342"
+    },
+    {
+      "Name": "09_invoice",
+      "Best": {
+        "Seconds": 26.1129108,
+        "Layout": 2.1885267,
+        "Vision": 16.7119088,
+        "Prefill": 2.7682247,
+        "Decode": 4.4412637,
+        "Blocks": 8,
+        "Patches": 5112,
+        "Tokens": 257,
+        "AllocatedMiB": 103.00132751464844
+      },
+      "Samples": [
+        26.1129108
+      ],
+      "Output": "d33a8682569a"
+    },
+    {
+      "Name": "10_list",
+      "Best": {
+        "Seconds": 48.6989771,
+        "Layout": 2.0973737,
+        "Vision": 38.7812816,
+        "Prefill": 6.6386149,
+        "Decode": 1.1767952,
+        "Blocks": 18,
+        "Patches": 11840,
+        "Tokens": 143,
+        "AllocatedMiB": 289.73609161376953
+      },
+      "Samples": [
+        48.6989771
+      ],
+      "Output": "1ff4934c25a7"
+    },
+    {
+      "Name": "11_poor_scan",
+      "Best": {
+        "Seconds": 19.0255969,
+        "Layout": 2.3678095,
+        "Vision": 12.1039461,
+        "Prefill": 2.0415325,
+        "Decode": 2.5100821,
+        "Blocks": 6,
+        "Patches": 4108,
+        "Tokens": 267,
+        "AllocatedMiB": 57.921958923339844
+      },
+      "Samples": [
+        19.0255969
+      ],
+      "Output": "01fc63cbf0ae"
+    },
+    {
+      "Name": "12_two_column_mixed",
+      "Best": {
+        "Seconds": 44.9380785,
+        "Layout": 1.7246209,
+        "Vision": 33.587534899999994,
+        "Prefill": 6.2052145,
+        "Decode": 3.4147389000000006,
+        "Blocks": 18,
+        "Patches": 11888,
+        "Tokens": 438,
+        "AllocatedMiB": 297.4842224121094
+      },
+      "Samples": [
+        44.9380785
+      ],
+      "Output": "d61c7aebdb64"
+    }
+  ]
+}

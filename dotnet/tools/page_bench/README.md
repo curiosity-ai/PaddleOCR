@@ -22,3 +22,6 @@ few pages, `PADDLEOCR_SHARP_AMX=off` measures the path a CPU without AMX takes.
 
 `render_pages.js` (needs `katex` and `playwright`) and `degrade.py` regenerate the pages; pass
 another dpi to `degrade.py` for the same set at another resolution.
+
+`results/` holds the runs behind the "Twice as fast at 100 dpi" section of `CLAUDE.md`, before and after,
+for `--compare`.
