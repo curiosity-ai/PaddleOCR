@@ -1,6 +1,10 @@
 using PaddleOcrSharp.Imaging;
-using PDFtoImage;
-using SkiaSharp;
+using XRay.Pdf;
+using XRay.Pdf.Content;
+using XRay.Pdf.Fonts.Cmaps;
+using XRay.Pdf.Fonts.Standard14;
+using XRay.Pdf.Rendering;
+using XRay.Pdf.Security;
 
 namespace PaddleOcrSharp.Pdf;
 
@@ -8,8 +12,8 @@ namespace PaddleOcrSharp.Pdf;
 /// Renders PDF pages to images so the document pipeline can parse them.
 /// </summary>
 /// <remarks>
-/// This lives in its own assembly because it is the one part of the port that needs a native
-/// component: PDFium does the rasterisation. Nothing in the model path depends on it.
+/// This lives in its own assembly so that a host that only recognises images does not carry a PDF
+/// engine. The engine is X-Ray.Pdf, which is C# throughout. Nothing in the model path depends on it.
 /// </remarks>
 public static class PdfRasterizer
 {
@@ -53,9 +57,18 @@ public static class PdfRasterizer
     /// </remarks>
     public const int DefaultMaxPagePixels = 12_000_000;
 
+    private static readonly Lazy<PdfEngine> Engine = new(static () =>
+        new PdfEngine(new PdfOptions().UseStandard14Fonts().UsePredefinedCMaps()));
+
     /// <summary>Number of pages in the document.</summary>
-    public static int GetPageCount(string path, string? password = null) =>
-        Conversion.GetPageCount(File.ReadAllBytes(path), password);
+    /// <param name="path">Path to the PDF.</param>
+    /// <param name="password">Password for an encrypted document.</param>
+    /// <exception cref="PdfPasswordException">The document needs a password and the one given does not open it.</exception>
+    public static int GetPageCount(string path, string? password = null)
+    {
+        using PdfDocument document = Open(File.ReadAllBytes(path), password);
+        return document.Pages.Count;
+    }
 
     /// <summary>Renders every page of <paramref name="path"/>.</summary>
     /// <param name="path">Path to the PDF.</param>
@@ -93,7 +106,10 @@ public static class PdfRasterizer
         int maxPages = 0,
         int maxPagePixels = DefaultMaxPagePixels)
     {
-        int pages = Conversion.GetPageCount(pdf, password);
+        using PdfDocument document = Open(pdf, password);
+        using var rasterizer = new SoftwareRasterizer();
+
+        int pages = document.Pages.Count;
         if (maxPages > 0)
         {
             pages = Math.Min(pages, maxPages);
@@ -101,16 +117,7 @@ public static class PdfRasterizer
 
         for (int index = 0; index < pages; index++)
         {
-            using SKBitmap bitmap = Conversion.ToImage(
-                pdf,
-                index,
-                password,
-                new RenderOptions(
-                    Dpi: ResolutionFor(pdf, index, password, dpi, maxPagePixels),
-                    WithAnnotations: true,
-                    WithFormFill: true));
-
-            yield return FromBitmap(bitmap);
+            yield return Render(rasterizer, document.Pages[index], dpi, maxPagePixels);
         }
     }
 
@@ -136,50 +143,50 @@ public static class PdfRasterizer
             : Math.Max(1, (int)(dpi * Math.Sqrt(maxPagePixels / pixels)));
     }
 
-    private static int ResolutionFor(byte[] pdf, int index, string? password, int dpi, int maxPagePixels)
+    private static PdfDocument Open(byte[] pdf, string? password) =>
+        password is null
+            ? Engine.Value.Open(pdf.AsMemory())
+            : Engine.Value.Open(pdf.AsMemory(), new PdfPassword(password));
+
+    private static RgbImage Render(SoftwareRasterizer rasterizer, PdfPage page, int dpi, int maxPagePixels)
     {
-        if (maxPagePixels <= 0)
+        double width = page.CropBox.Width * page.UserUnit;
+        double height = page.CropBox.Height * page.UserUnit;
+        if (page.Rotation % 180 != 0)
         {
-            return dpi;
+            (width, height) = (height, width);
         }
 
-        System.Drawing.SizeF points = Conversion.GetPageSize(pdf, index, password);
-        return ResolutionFor(points.Width, points.Height, dpi, maxPagePixels);
+        double scale = ResolutionFor(width, height, dpi, maxPagePixels) / 72.0;
+
+        // The last row and column are cut, not rounded up: a sliver of a pixel is not part of the page.
+        using var bitmap = new Bitmap(Math.Max(1, (int)(width * scale)), Math.Max(1, (int)(height * scale)));
+
+        // Paper is white, and what is drawn on it is opaque from then on.
+        bitmap.Pixels.Fill(byte.MaxValue);
+
+        // Form fields that carry no picture of their own are drawn from their values.
+        ContentOptions content = new ContentOptions().WithTransientFieldAppearances(true);
+        DisplayList list = page.CreateDisplayList(DisplayLayers.All, DisplayIntent.View, content);
+        rasterizer.Render(list, bitmap, new RenderOptions().WithScale(scale).GetDeviceTransform(page));
+
+        return ToRgb(bitmap);
     }
 
-    private static RgbImage FromBitmap(SKBitmap bitmap)
+    private static RgbImage ToRgb(Bitmap bitmap)
     {
-        using SKBitmap rgba = bitmap.ColorType == SKColorType.Rgba8888
-            ? bitmap.Copy()
-            : bitmap.Copy(SKColorType.Rgba8888);
+        RgbImage image = RgbImage.Rent(bitmap.Width, bitmap.Height);
 
-        RgbImage image = RgbImage.Rent(rgba.Width, rgba.Height);
-        ReadOnlySpan<byte> source = rgba.GetPixelSpan();
-
-        for (int y = 0; y < rgba.Height; y++)
+        for (int y = 0; y < bitmap.Height; y++)
         {
-            ReadOnlySpan<byte> sourceRow = source.Slice(y * rgba.RowBytes, rgba.Width * 4);
-            Span<byte> targetRow = image.Row(y);
+            ReadOnlySpan<byte> source = bitmap.GetRow(y);
+            Span<byte> target = image.Row(y);
 
-            for (int x = 0; x < rgba.Width; x++)
+            for (int from = 0, to = 0; to < target.Length; from += 4, to += 3)
             {
-                byte r = sourceRow[(x * 4) + 0];
-                byte g = sourceRow[(x * 4) + 1];
-                byte b = sourceRow[(x * 4) + 2];
-                byte a = sourceRow[(x * 4) + 3];
-
-                if (a != 255)
-                {
-                    // PDFium leaves unpainted areas transparent; a document page is white there.
-                    int inverse = 255 - a;
-                    r = (byte)(((r * a) + (255 * inverse)) / 255);
-                    g = (byte)(((g * a) + (255 * inverse)) / 255);
-                    b = (byte)(((b * a) + (255 * inverse)) / 255);
-                }
-
-                targetRow[(x * 3) + 0] = r;
-                targetRow[(x * 3) + 1] = g;
-                targetRow[(x * 3) + 2] = b;
+                target[to] = source[from + 2];
+                target[to + 1] = source[from + 1];
+                target[to + 2] = source[from];
             }
         }
 

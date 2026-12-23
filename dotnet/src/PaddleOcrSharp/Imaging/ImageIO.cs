@@ -184,7 +184,7 @@ public static class ImageIO
                     break;
             }
 
-            canvas.DrawBitmap(bitmap, 0, 0);
+            canvas.DrawBitmap(bitmap, 0, 0, SKSamplingOptions.Default);
         }
 
         return rotated;

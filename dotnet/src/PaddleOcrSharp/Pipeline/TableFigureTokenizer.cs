@@ -232,7 +232,7 @@ public static partial class TableFigureTokenizer
                 SKFontMetrics metrics = font.Metrics;
                 float x = (width - textWidth) / 2f;
                 float y = ((height - (metrics.Descent - metrics.Ascent)) / 2f) - metrics.Ascent;
-                canvas.DrawText(token, x, y, font, paint);
+                canvas.DrawText(token, x, y, SKTextAlign.Left, font, paint);
             }
 
             CopyInto(surface, image, left, top);

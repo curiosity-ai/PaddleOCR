@@ -122,7 +122,7 @@ dotnet/
       Models/Preprocessing/    # orientation classifier, UVDoc unwarping
       Pipeline/                # orchestration, block prompts, markdown/OTSL assembly
       Download/                # model downloader (static HTTP mirror)
-    PaddleOcrSharp.Pdf/        # PDF page rasterisation (the one native dependency)
+    PaddleOcrSharp.Pdf/        # PDF page rasterisation, with X-Ray.Pdf (C#)
     PaddleOcrSharp.Cli/        # `paddleocr-sharp` command-line front-end
   tests/
     PaddleOcrSharp.Tests/      # unit + numerical-parity tests
@@ -1623,6 +1623,6 @@ and `PaddleOCR.Cli` — the last as a .NET tool, so `dotnet tool install -g Padd
 `paddleocr-sharp` on the PATH. The package ids drop the `Sharp`; the assemblies and namespaces
 keep it, as `HNSW` and `HNSW.Net` do in the sibling repository. Versions are
 CalVer (`yy.M.<build id mod 65536>`), stamped by the pipeline; `Directory.Build.props` carries
-0.1.0 for local packs. The tool package is the project's publish output — that is how the
-SkiaSharp and PDFium native assets get in — so it is the one project `dotnet pack --no-build`
+0.1.0 for local packs. The tool package is the project's publish output — that is how
+SkiaSharp's native assets get in — so it is the one project `dotnet pack --no-build`
 cannot pack.
