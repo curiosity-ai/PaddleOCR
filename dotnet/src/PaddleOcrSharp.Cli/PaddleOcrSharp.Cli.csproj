@@ -8,7 +8,7 @@
 
   <!-- Shipped to NuGet as a .NET tool: `dotnet tool install -g PaddleOCR.Cli` puts
        `paddleocr-sharp` on the PATH. PackAsTool publishes the project into the package, so the
-       native assets SkiaSharp and PDFium bring along travel with it. -->
+       native assets SkiaSharp brings along travel with it. -->
   <PropertyGroup>
     <IsPackable>true</IsPackable>
     <PackAsTool>true</PackAsTool>
@@ -43,7 +43,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
   </ItemGroup>
 
-  <!-- SkiaSharp and PDFium between them ship natives for two dozen runtime identifiers, and a
+  <!-- SkiaSharp ships natives for two dozen runtime identifiers, and a
        RID-agnostic publish takes all of them: 549 MiB, of which 255 MiB is Windows debug symbols
        for libSkiaSharp. Since that publish output *is* the tool package, trim it to the platforms
        a .NET tool actually gets installed on, and drop the native symbols. A RID-specific publish

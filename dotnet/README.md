@@ -8,7 +8,7 @@ The overview, the packages, the CLI and the library usage are in the
 | Project | Contents | Ships as |
 | --- | --- | --- |
 | `src/PaddleOcrSharp` | Tensors and SIMD kernels, safetensors and Paddle weight readers, the SigLIP vision tower, the ERNIE-4.5 decoder, the BPE tokenizer, the Paddle graph interpreter, the pipeline | `PaddleOCR` |
-| `src/PaddleOcrSharp.Pdf` | PDF page rasterisation (the only native dependency: PDFium) | `PaddleOCR.Pdf` |
+| `src/PaddleOcrSharp.Pdf` | PDF page rasterisation, with [X-Ray.Pdf](https://www.nuget.org/packages/X-Ray.Pdf) (C#, no native code) | `PaddleOCR.Pdf` |
 | `src/PaddleOcrSharp.Cli` | `paddleocr-sharp`: `download`, `parse`, `recognize`, `bench` | `PaddleOCR.Cli`, a .NET tool |
 | `tests/PaddleOcrSharp.Tests` | Unit tests plus numerical parity tests against the Python reference | — |
 | `tools/reference` | Python scripts that dump reference tensors — see [its README](tools/reference/README.md) | — |
@@ -38,9 +38,9 @@ dotnet pack src/PaddleOcrSharp.Pdf -c Release /p:Version=26.8.1
 dotnet pack src/PaddleOcrSharp.Cli -c Release /p:Version=26.8.1   # the tool
 ```
 
-The tool package is the project's *publish* output, so the native assets SkiaSharp and PDFium
-bring along travel with it, and `dotnet pack --no-build` does not work for it — that project is
-packed from source. Between them those two ship natives for two dozen runtime identifiers, and a
+The tool package is the project's *publish* output, so SkiaSharp's native assets
+travel with it, and `dotnet pack --no-build` does not work for it — that project is
+packed from source. SkiaSharp ships natives for two dozen runtime identifiers, and a
 RID-agnostic publish takes all of them: 549 MiB, of which 255 MiB is Windows debug symbols for
 libSkiaSharp. `TrimToolRuntimeAssets` in the CLI project drops the native symbols and every RID
 outside `ToolRuntimeIdentifiers` — win-x64/arm64, linux-x64/arm64, the musl pair, and the three

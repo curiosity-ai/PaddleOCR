@@ -13,9 +13,6 @@
     <!-- Also turns on CS1591, so an undocumented public member fails review by warning rather
          than by nobody noticing. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- PDFium ships for every platform we target; the analyser cannot see that from the
-         package's support annotations. -->
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,9 +20,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- PDFium renders the page; SkiaSharp receives the bitmap. Kept in its own assembly so the
-         core library stays free of native dependencies. -->
-    <PackageReference Include="PDFtoImage" Version="5.4.0" />
+    <!-- Draws the page, in C#. Kept in its own assembly so the core library does not carry a PDF
+         engine. -->
+    <PackageReference Include="X-Ray.Pdf" Version="26.12.9842" />
   </ItemGroup>
 
 </Project>

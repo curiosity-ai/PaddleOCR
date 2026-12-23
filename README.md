@@ -19,7 +19,7 @@ too — they are the normative specification the port is checked against, line b
 | Package | What it is |
 | --- | --- |
 | [`PaddleOCR`](https://www.nuget.org/packages/PaddleOCR) | The library: tensors and SIMD kernels, the SigLIP vision tower, the ERNIE-4.5 decoder, the BPE tokenizer, the Paddle graph interpreter, the pipeline |
-| [`PaddleOCR.Pdf`](https://www.nuget.org/packages/PaddleOCR.Pdf) | PDF page rasterisation — the one native dependency (PDFium) |
+| [`PaddleOCR.Pdf`](https://www.nuget.org/packages/PaddleOCR.Pdf) | PDF page rasterisation, with X-Ray.Pdf (C#, no native code) |
 | [`PaddleOCR.Cli`](https://www.nuget.org/packages/PaddleOCR.Cli) | The `paddleocr-sharp` .NET tool |
 
 ```bash
