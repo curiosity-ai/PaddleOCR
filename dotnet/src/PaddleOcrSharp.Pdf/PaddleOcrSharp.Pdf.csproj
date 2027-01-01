@@ -22,7 +22,7 @@
   <ItemGroup>
     <!-- Draws the page, in C#. Kept in its own assembly so the core library does not carry a PDF
          engine. -->
-    <PackageReference Include="X-Ray.Pdf" Version="26.12.9842" />
+    <PackageReference Include="X-Ray.Pdf" Version="26.12.9937" />
   </ItemGroup>
 
 </Project>
